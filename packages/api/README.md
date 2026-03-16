@@ -547,11 +547,10 @@ Also, each data instance retains the original response retrieved from the Donati
 ```ts
 import { getRawData } from '@donation-alerts/common';
 
-const userId = 123456789;
-const donations = await apiClient.donations.getDonations(userId);
-const rawData = getRawData(donations[0]);
+const donations = await apiClient.donations.getDonations(123456789);
+const donationRawData = getRawData(donations.data[0]);
 
-console.log(rawData);
+console.log(donationRawData);
 ```
 
 At the time of writing, the output resembles the following structure:
