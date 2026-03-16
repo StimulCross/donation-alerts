@@ -8,7 +8,7 @@ import {
 	ReadDocumentation,
 	type UserIdResolvable,
 } from '@donation-alerts/common';
-import { createLogger, type Logger, type LoggerOptions, LogLevel } from '@stimulcross/logger';
+import { createLogger, type Logger, type LoggerOptions } from '@stimulcross/logger';
 import Centrifuge, {
 	type JoinLeaveContext,
 	type PublicationContext,
@@ -125,7 +125,7 @@ export class UserEventsClient extends EventEmitter {
 	constructor(config: UserEventsClientConfig) {
 		super();
 
-		this._logger = createLogger({ context: 'da:events', minLevel: LogLevel.SUCCESS, ...config.loggerOptions });
+		this._logger = createLogger({ context: 'da:events', ...config.loggerOptions });
 		this._userId = extractUserId(config.user);
 		this._apiClient = config.apiClient;
 
