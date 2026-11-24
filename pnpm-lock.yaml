@@ -262,8 +262,8 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0
       '@stimulcross/rate-limiter':
-        specifier: ~0.0.8
-        version: 0.0.8
+        specifier: ~0.1.1
+        version: 0.1.1
       cross-sha256:
         specifier: ^1.2.0
         version: 1.2.0
@@ -1527,20 +1527,12 @@ packages:
     resolution: {integrity: sha512-2U+ofiicf7cRE9EwCSGUHnqBHiTvpT2OTLhmIFOAm5FM/hQK5UIf54WMQ1jH5OdP5iRtAvPfawWN4oQFrbvk5g==}
     engines: {node: '>=20'}
 
-  '@stimulcross/ds-binary-heap@0.1.0':
-    resolution: {integrity: sha512-IlKX80LDZBtHJxddD34oj4KLy70dfKt20Adnl5tlMMrV9fvLqUiaY+c3ZT3QqYjU1NUzlV5BX5GkiHSBUa5NcQ==}
-    engines: {node: '>=20'}
+  '@stimulcross/ds-binary-heap@0.2.0':
+    resolution: {integrity: sha512-Sj0GJZNhS+gLeOebSnOjvOlfPEYz7EAJ7QOBYqbfYGvWY4wdYft4JVrEPvD7CMFjtKNuVo49jYMaHwDAUu+EEw==}
+    engines: {node: '>=22.13.0'}
 
   '@stimulcross/ds-deque@0.1.0':
     resolution: {integrity: sha512-kFik0nkc8mi1+hDRVioKV7ZXQ/2XXGeVROuwovO5iyaAqQ91U4FECYq0te4eDkTjyBmNpqS3Q7kVGVCJUO7Hog==}
-    engines: {node: '>=20'}
-
-  '@stimulcross/ds-policy-priority-queue@0.2.2':
-    resolution: {integrity: sha512-twjV8yxqOLE8YGrnvmASyg+WwlErr3Vb4xKwZzWuwOiUzu1Mi+9EyL00nll+tdye9Oe29Fvv4z3Ma4NgLrkkhg==}
-    engines: {node: '>=20'}
-
-  '@stimulcross/ds-queue@0.1.0':
-    resolution: {integrity: sha512-DJqqeVZFcIrT68L+wrIEZe1fqSq8SZzbPzblKKAZTVztU6vWDyAoIOEC+cHGuhzYZMLd97CQJ/40Io55McLYPw==}
     engines: {node: '>=20'}
 
   '@stimulcross/eslint-config@0.1.2':
@@ -1558,9 +1550,9 @@ packages:
     resolution: {integrity: sha512-2Q3eu3khiIYzYRjwU9onqpe56nLabp0HT6b6n7hKPaWH70MqeILLIaJMy9SZk7+j5aZPq8fCa0iuLiCp521F1w==}
     engines: {node: '>=20'}
 
-  '@stimulcross/rate-limiter@0.0.8':
-    resolution: {integrity: sha512-RplX9wdcN6UpL9/1P9dKzjmYKoDv73x7Oxu8NwT9ViGqashJsaoFPUyruSfaOuKUuZX3fL+626x7oq8r/+FnBQ==}
-    engines: {node: '>=20'}
+  '@stimulcross/rate-limiter@0.1.1':
+    resolution: {integrity: sha512-OzlIUSnME2D/zuiaBJiBeyL3JOBbUUWrcigT1tPg1R8RhRACxVjhn1Bs/CSOTFu3ctm/ztSFYFveMT5lHK/7xA==}
+    engines: {node: '>=22.13.0'}
 
   '@stylistic/eslint-plugin@5.10.0':
     resolution: {integrity: sha512-nPK52ZHvot8Ju/0A4ucSX1dcPV2/1clx0kLcH5wDmrE4naKso7TUC/voUyU1O9OTKTrR6MYip6LP0ogEMQ9jPQ==}
@@ -5361,18 +5353,9 @@ snapshots:
     dependencies:
       '@commitlint/config-conventional': 19.8.1
 
-  '@stimulcross/ds-binary-heap@0.1.0': {}
+  '@stimulcross/ds-binary-heap@0.2.0': {}
 
   '@stimulcross/ds-deque@0.1.0': {}
-
-  '@stimulcross/ds-policy-priority-queue@0.2.2':
-    dependencies:
-      '@stimulcross/ds-queue': 0.1.0
-
-  '@stimulcross/ds-queue@0.1.0':
-    dependencies:
-      '@stimulcross/ds-binary-heap': 0.1.0
-      '@stimulcross/ds-deque': 0.1.0
 
   '@stimulcross/eslint-config@0.1.2(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@5.1.1)':
     dependencies:
@@ -5425,12 +5408,11 @@ snapshots:
       safe-stable-stringify: 2.5.0
       std-env: 3.10.0
 
-  '@stimulcross/rate-limiter@0.0.8':
+  '@stimulcross/rate-limiter@0.1.1':
     dependencies:
-      '@stimulcross/ds-binary-heap': 0.1.0
+      '@stimulcross/ds-binary-heap': 0.2.0
       '@stimulcross/ds-deque': 0.1.0
-      '@stimulcross/ds-policy-priority-queue': 0.2.2
-      '@stimulcross/logger': 8.0.0
+      '@stimulcross/logger': 9.0.0
 
   '@stylistic/eslint-plugin@5.10.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))':
     dependencies:

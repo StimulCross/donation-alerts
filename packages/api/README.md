@@ -369,32 +369,35 @@ For a complete list of available alert data fields, refer to the [DonationAlerts
 According to the [official documentation](https://www.donationalerts.com/apidoc#introduction__http_api_requests__limitations), Donation Alerts API allows up to 60 requests per minute per application, which translates to 1 request
 per second.
 
-By default, the library enforces this limit, so even if you initiate 60 concurrent requests, they will be scheduled to execute one by one at a rate of 1 per second.
+By default, the rate limiter starts requests at a sustained rate of 0.95 per second. Requests that cannot start immediately wait in a bounded queue.
 
 The library uses a token bucket rate limiter implementation from the [`@stimulcross/rate-limiter`](https://github.com/StimulCross/rate-limiter) package with the following default settings:
 
 ```ts
 new TokenBucketLimiter({
-	capacity: 1,
-	refillRate: 0.95,
+	limitOptions: {
+		capacity: 1,
+		refillRate: 0.95,
+	},
 	limitBehavior: 'enqueue',
 	loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
 	queue: {
-		capacity: 10,
-		maxWaitMs: 10_000,
+		capacity: 20,
+		maxWaitMs: 25_000,
 	},
 });
 ```
 
-- All requests are enqueued and executed one by one at a rate of 1 per second
-- A maximum of 10 requests can be enqueued at a time. If more requests are submitted, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [QUEUE_OVERFLOW](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code will be thrown
-- Each request expires after 10 seconds of waiting in the queue. When a request expires, a a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [EXPIRED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code is thrown
+- A maximum of 20 requests can be enqueued at a time. If more requests are submitted, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [QUEUE_OVERFLOW](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code will be thrown
+- Each request expires after 25 seconds of waiting in the queue. When a request expires, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [EXPIRED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code is thrown
 
 If you have different requirements (for example, you have greater limits, or you need a distributed limiter across multiple processes), you can provide a custom rate limiter to the library via the [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiConfig.html#rateLimiter) option. The rate limiter **must** implement the [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) interface.
 
 ```ts
 // All optional
 export interface RateLimiterRunOptions {
+	id?: string;
+	key?: string;
 	limitBehavior?: LimitBehavior;
 	priority?: Priority;
 	signal?: AbortSignal;
@@ -402,7 +405,7 @@ export interface RateLimiterRunOptions {
 }
 
 export interface RateLimiter<TStatus extends object = object> {
-	run<T>(task: () => T | Promise<T>, options?: RateLimiterRunOptions): Promise<T>;
+	run<T>(task: () => T | PromiseLike<T>, options?: RateLimiterRunOptions): Promise<T>;
 	clear(key?: string): Promise<void>;
 	getStatus?(key?: string): Promise<TStatus>;
 	destroy?(): Promise<void>;
@@ -481,15 +484,15 @@ abortController.abort();
 
 The default rate limiter implementation supports the following options for all API methods:
 
-- `limitBehavior` - overrides the default limit behavior. Can be set to `enqueue` (default) or `reject`. If set to `reject`, the rate limiter will throw a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [LIMIT_EXCEEDED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code when the limit is reached.
+- `limitBehavior` - overrides the default limit behavior. Can be set to `enqueue` (default) or `reject`. If set to `reject`, the rate limiter will throw a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [LimitExceeded](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#limitexceeded) code when the limit is reached.
 - `priority` - sets the priority of the request. Can be set to:
   - `Priority.Highest` or `5`
     - `Priority.High` or `4`
     - `Priority.Normal` or `3` (default)
     - `Priority.Low` or `2`
     - `Priority.Lowest` or `1`
-- `signal` - an optional [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to cancel the request. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [CANCELLED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#cancelled) code when the request is cancelled. **Note:** this applies only to the time spent waiting in the queue and does not affect execution time. Pass the signal to the [Fetch options](#fetch-options) if you want to cancel the request itself.
-- `maxWaitMs` - an optional maximum time to wait for the request to be processed. This does not affect execution time, but only the time spent waiting in the queue. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [EXPIRED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code when the request expires. Defaults to `10 seconds`.
+- `signal` - an optional [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to cancel the request. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [Canceled](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#cancelled) code when the request is cancelled. **Note:** this applies only to the time spent waiting in the queue and does not affect execution time. Pass the signal to the [Fetch options](#fetch-options) if you want to cancel the request itself.
+- `maxWaitMs` - an optional maximum time to wait for the request to be processed. This does not affect execution time, but only the time spent waiting in the queue. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [Expired](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code when the request expires. Defaults to 30 seconds.
 
 ##### Example
 
@@ -511,20 +514,20 @@ try {
 } catch (e) {
 	if (e instanceof RateLimitError) {
 		switch (e.code) {
-			case RateLimitErrorCode.LIMIT_EXCEEDED:
+			case RateLimitErrorCode.LimitExceeded:
 				// Handle rate limit exceeded
 				break;
 
-			case RateLimitErrorCode.QUEUE_OVERFLOW:
+			case RateLimitErrorCode.QueueOverflow:
 				// Handle queue overflow
 				break;
 
-			case RateLimitErrorCode.EXPIRED:
+			case RateLimitErrorCode.Expired:
 				// Handle request expired
 				break;
 
-			case RateLimitErrorCode.CANCELLED:
-				// Handle request expired
+			case RateLimitErrorCode.Cancelled:
+				// Handle request cancellation
 				break;
 
 			default:

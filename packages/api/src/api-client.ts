@@ -47,15 +47,16 @@ export class ApiClient {
 		this._rateLimiter =
 			config.rateLimiter
 			?? new TokenBucketLimiter({
-				capacity: 1,
-				refillRate: 0.95,
-				limitBehavior: 'enqueue',
-				// @ts-expect-error FIXME
-				loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
-				queue: {
-					capacity: 10,
-					maxWaitMs: 10_000,
+				limitOptions: {
+					capacity: 1,
+					refillRate: 0.95,
 				},
+				queue: {
+					capacity: 20,
+					maxWaitMs: 25_000,
+				},
+				limitBehavior: 'enqueue',
+				loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
 			})
 	}
 

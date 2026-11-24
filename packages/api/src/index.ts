@@ -68,16 +68,10 @@ export type {
 } from './interfaces/donation-alerts-paginated-result.js'
 
 export {
-	InvalidCostError,
-	type InvalidCostErrorPlainObject,
 	type LimitBehavior,
 	Priority,
 	type RateLimiter,
-	RateLimiterDestroyedError,
 	RateLimitError,
 	RateLimitErrorCode,
-	type RateLimitErrorPlainObject,
 	type RateLimiterRunOptions,
-	type SelectionPolicy,
-	type SelectionPolicyCandidate,
 } from '@stimulcross/rate-limiter'

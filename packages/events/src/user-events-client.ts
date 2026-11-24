@@ -145,7 +145,6 @@ export class UserEventsClient extends EventEmitter {
 							rateLimiterOptions: {
 								limitBehavior: 'enqueue',
 								priority: 5,
-								shouldForceEnqueue: true,
 							},
 						},
 					)
@@ -321,7 +320,6 @@ export class UserEventsClient extends EventEmitter {
 				rateLimiterOptions: {
 					limitBehavior: 'enqueue',
 					priority: 5,
-					shouldForceEnqueue: true,
 				},
 			})
 
