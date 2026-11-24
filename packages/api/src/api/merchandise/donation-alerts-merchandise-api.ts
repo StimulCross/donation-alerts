@@ -4,7 +4,7 @@ import type { DonationAlertsResponseSingleData } from '../../interfaces/donation
 import type { DonationAlertsMerchandiseSaleData } from './donation-alerts-merchandise-sale.js'
 import type { DonationAlertsMerchandiseUserData } from './donation-alerts-merchandise-user.js'
 import type { DonationAlertsMerchandiseData } from './donation-alerts-merchandise.js'
-import { mapOptional, ReadDocumentation } from '@donation-alerts/common'
+import { extractUserId, mapOptional, ReadDocumentation } from '@donation-alerts/common'
 import { createSha256SignatureFromParams } from '../../utils/create-sha256-signature-from-params.js'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsMerchandiseSale } from './donation-alerts-merchandise-sale.js'
@@ -177,23 +177,23 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandiseUser | null> {
 		const clientSecret = this._getClientSecret()
-		const formData = { promocode }
-		const signature = createSha256SignatureFromParams(formData, clientSecret)
+		const params = { promocode }
+		const signature = createSha256SignatureFromParams(params, clientSecret)
 
 		const response = await this._apiClient.callApi<
-			DonationAlertsResponseSingleData<DonationAlertsMerchandiseUserData | undefined>
+			DonationAlertsResponseSingleData<DonationAlertsMerchandiseUserData | undefined> | undefined
 		>(
 			user,
 			{
 				type: 'api',
 				url: 'merchandise/user',
 				method: 'GET',
-				formBody: { ...formData, signature },
+				query: { ...params, signature },
 			},
 			requestOptions,
 		)
 
-		return response.data
+		return response?.data
 			? new DonationAlertsMerchandiseUser(response.data)
 			: null
 	}
@@ -374,12 +374,13 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	): Promise<DonationAlertsMerchandiseSale> {
 		const clientSecret = this._getClientSecret()
 		const formData = {
+			user_id: extractUserId(user),
 			external_id: data.externalId,
 			merchant_identifier: data.merchantIdentifier,
 			merchandise_identifier: data.merchandiseIdentifier,
 			amount: data.amount,
 			currency: data.currency,
-			boughtAmount: data.boughtAmount,
+			bought_amount: data.boughtAmount,
 			username: data.username,
 			message: data.message,
 		}
