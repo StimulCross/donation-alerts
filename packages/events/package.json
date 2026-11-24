@@ -54,17 +54,14 @@
 		"@donation-alerts/api": "workspace:*"
 	},
 	"dependencies": {
-		"@d-fischer/isomorphic-ws": "^7.0.2",
 		"@d-fischer/typed-event-emitter": "^3.3.3",
 		"@donation-alerts/common": "workspace:*",
 		"@stimulcross/logger": "^8.0.0",
-		"centrifuge": "2.8.5",
-		"ws": "^8.23.0"
+		"centrifuge": "2.8.5"
 	},
 	"devDependencies": {
 		"@donation-alerts/api": "workspace:*",
 		"@donation-alerts/eslint-configs": "workspace:*",
-		"@donation-alerts/typescript-config": "workspace:*",
-		"@types/ws": "^8.18.2"
+		"@donation-alerts/typescript-config": "workspace:*"
 	}
 }

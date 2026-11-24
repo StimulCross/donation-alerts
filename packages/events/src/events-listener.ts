@@ -1,5 +1,4 @@
 import type { CentrifugoChannel } from '@donation-alerts/common'
-import type { Subscription } from 'centrifuge'
 import type { UserEventsClient } from './user-events-client.js'
 import { ReadDocumentation } from '@donation-alerts/common'
 
@@ -23,14 +22,14 @@ import { ReadDocumentation } from '@donation-alerts/common'
 export class EventsListener {
 	private readonly _channelName: CentrifugoChannel
 	private readonly _userId: number
-	private readonly _centrifugoSubscription: Subscription
+	private readonly _channel: string
 	private readonly _client: UserEventsClient
 
 	/** @internal */
-	constructor(channelName: CentrifugoChannel, userId: number, subscription: Subscription, client: UserEventsClient) {
+	constructor(channelName: CentrifugoChannel, userId: number, channel: string, client: UserEventsClient) {
 		this._channelName = channelName
 		this._userId = userId
-		this._centrifugoSubscription = subscription
+		this._channel = channel
 		this._client = client
 	}
 
@@ -55,12 +54,7 @@ export class EventsListener {
 	 * Combines the base channel name and the user ID to construct the complete channel string.
 	 */
 	public get channel(): string {
-		return this._centrifugoSubscription.channel
-	}
-
-	/** @internal */
-	public get _subscription(): Subscription {
-		return this._centrifugoSubscription
+		return this._channel
 	}
 
 	/**

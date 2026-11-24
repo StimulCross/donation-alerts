@@ -5,29 +5,15 @@ import type { JoinLeaveContext, PublicationContext, SubscribeErrorContext, Subsc
 import type { DonationAlertsDonationEventData } from './events/donations/donation-alerts-donation-event.js'
 import type { DonationAlertsGoalUpdateEventData } from './events/goals/donation-alerts-goal-update-event.js'
 import type { DonationAlertsPollUpdateEventData } from './events/polls/donation-alerts-poll-update-event.js'
-import { WebSocket } from '@d-fischer/isomorphic-ws'
 import { EventEmitter } from '@d-fischer/typed-event-emitter'
-import {
-
-	extractUserId,
-	ReadDocumentation,
-
-} from '@donation-alerts/common'
+import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
 import { createLogger } from '@stimulcross/logger'
 import Centrifuge from 'centrifuge'
 import { EventsListener } from './events-listener.js'
-import {
-	DonationAlertsDonationEvent,
-
-} from './events/donations/donation-alerts-donation-event.js'
-import {
-	DonationAlertsGoalUpdateEvent,
-
-} from './events/goals/donation-alerts-goal-update-event.js'
-import {
-	DonationAlertsPollUpdateEvent,
-
-} from './events/polls/donation-alerts-poll-update-event.js'
+import { DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js'
+import { DonationAlertsGoalUpdateEvent } from './events/goals/donation-alerts-goal-update-event.js'
+import { DonationAlertsPollUpdateEvent } from './events/polls/donation-alerts-poll-update-event.js'
+import { createTrackedWebSocket } from './utils/create-tracked-web-socket.js'
 import { transformChannel } from './utils/transform-channel.js'
 
 /** @internal */
@@ -42,6 +28,20 @@ interface DisconnectContext {
 	reason: string
 	reconnect: boolean
 }
+
+interface PublicationHandler {
+	publish: (context: PublicationContext) => void
+	isConfirmed: boolean
+}
+
+interface ChannelListeners {
+	subscription: Subscription
+	callbacks: Map<EventsListener, PublicationHandler>
+	pending?: Promise<void>
+}
+
+const SOCKET_TIMEOUT_MS = 10_000
+const SUBSCRIPTION_TIMEOUT_MS = 40_000
 
 /**
  * Configuration for {@link UserEventsClient}.
@@ -71,9 +71,12 @@ export class UserEventsClient extends EventEmitter {
 	private readonly _logger: Logger
 	private readonly _userId: number
 	private readonly _apiClient: ApiClient
-	private readonly _listeners: Map<string, EventsListener> = new Map()
+	private readonly _channels = new Map<string, ChannelListeners>()
 	private readonly _centrifuge: Centrifuge
 	private _client: string | null = null
+	private _socket?: WebSocket
+	private _connectionLifetime = new AbortController()
+	private _pendingConnection?: Promise<void>
 
 	private readonly _subscriptionListeners: SubscriptionEvents = {
 		subscribe: (ctx: SubscribeSuccessContext) => {
@@ -126,7 +129,9 @@ export class UserEventsClient extends EventEmitter {
 		this._apiClient = config.apiClient
 
 		this._centrifuge = new Centrifuge('wss://centrifugo.donationalerts.com/connection/websocket', {
-			websocket: WebSocket,
+			websocket: createTrackedWebSocket(socket => {
+				this._socket = socket
+			}),
 			pingInterval: 15_000,
 			ping: true,
 			minRetry: 0,
@@ -135,6 +140,8 @@ export class UserEventsClient extends EventEmitter {
 				ctx: SubscribePrivateContext,
 				callback: (response: SubscribePrivateResponse) => void,
 			): void => {
+				const { signal } = this._connectionLifetime
+
 				this._apiClient.centrifugo
 					.subscribeUserToPrivateChannels(
 						this._userId,
@@ -142,20 +149,34 @@ export class UserEventsClient extends EventEmitter {
 						ctx.data.channels as CentrifugoChannel[],
 						{ transformChannel: false },
 						{
+							fetchOptions: { signal },
 							rateLimiterOptions: {
 								limitBehavior: 'enqueue',
 								priority: 5,
+								signal,
 							},
 						},
 					)
-					.then(channels => {
-						callback({
-							status: 200,
-							data: {
-								channels: channels.map(channel => ({ channel: channel.channel, token: channel.token })),
-							},
-						})
-					})
+					.then(
+						channels => {
+							if (signal.aborted)
+								return
+
+							callback({
+								status: 200,
+								data: {
+									channels: channels.map(channel => ({ channel: channel.channel, token: channel.token })),
+								},
+							})
+						},
+						(err: unknown) => {
+							if (signal.aborted)
+								return
+
+							this._logger.error(err)
+							callback({ status: 500, data: { channels: [] } })
+						},
+					)
 					.catch(err => this._logger.error(err))
 			},
 		})
@@ -168,6 +189,7 @@ export class UserEventsClient extends EventEmitter {
 		})
 
 		this._centrifuge.on('disconnect', (ctx: DisconnectContext) => {
+			this._client = null
 			this._logger.debug(`[USER:${this._userId}] [DISCONNECT]`, ctx)
 			this.emit(this.onDisconnect, ctx.reason, ctx.reconnect)
 		})
@@ -205,16 +227,8 @@ export class UserEventsClient extends EventEmitter {
 	 *                                 Defaults to `true`.
 	 */
 	public async connect(restoreExistingListeners: boolean = true): Promise<void> {
-		for (const [, listener] of this._listeners) {
-			if (restoreExistingListeners) {
-				this._logger.info(`[USER:${this._userId}] Restoring previously registered listeners...`)
-				listener._subscription.subscribe()
-			}
-			else {
-				this._logger.info(`[USER:${this._userId}] Removing previously registered listeners...`)
-				await listener.remove()
-			}
-		}
+		if (!restoreExistingListeners && this._channels.size > 0)
+			await this.disconnect(true)
 
 		await this._connect()
 	}
@@ -222,19 +236,32 @@ export class UserEventsClient extends EventEmitter {
 	/**
 	 * Closes the connection to the Centrifugo server.
 	 *
+	 * Cancels any connection attempt and subscriptions that are still awaiting confirmation.
+	 * When Centrifuge emits a disconnect event, {@link onDisconnect} fires before this method resolves.
+	 *
 	 * @param removeListeners Indicates whether all active listeners should be removed on disconnect.
 	 *                        If set to `false`, the listeners will be restored on the next connection.
 	 *                        Default to `false`.
 	 */
 	public async disconnect(removeListeners: boolean = false): Promise<void> {
-		if (removeListeners) {
-			this._logger.info(`[USER:${this._userId}] Removing listeners...`)
+		for (const [channel, { subscription, callbacks }] of this._channels) {
+			if (removeListeners) {
+				callbacks.clear()
+			}
+			else {
+				for (const [listener, handler] of callbacks) {
+					if (!handler.isConfirmed)
+						callbacks.delete(listener)
+				}
+			}
 
-			for (const [, listener] of this._listeners)
-				await this.removeEventsListener(listener)
+			if (callbacks.size === 0) {
+				this._channels.delete(channel)
+				this._unsubscribe(subscription)
+			}
 		}
 
-		await this._disconnect()
+		this._disconnect()
 	}
 
 	/**
@@ -254,7 +281,8 @@ export class UserEventsClient extends EventEmitter {
 	 *
 	 * @param callback A function invoked whenever a donation event is received.
 	 *                 The callback receives an instance of {@link DonationAlertsDonationEvent}.
-	 * @returns An {@link EventsListener} instance that manages the subscription.
+	 * @returns The {@link EventsListener} once the channel subscription is confirmed.
+	 * @throws If the connection or subscription cannot be established.
 	 */
 	public async onDonation(callback: (event: DonationAlertsDonationEvent) => void): Promise<EventsListener> {
 		return await this._createListener<DonationAlertsDonationEventData, DonationAlertsDonationEvent>(
@@ -269,7 +297,8 @@ export class UserEventsClient extends EventEmitter {
 	 *
 	 * @param callback A function invoked whenever a goal update event is received.
 	 *                 The callback receives an instance of {@link DonationAlertsGoalUpdateEvent}.
-	 * @returns An {@link EventsListener} instance that manages the subscription.
+	 * @returns The {@link EventsListener} once the channel subscription is confirmed.
+	 * @throws If the connection or subscription cannot be established.
 	 */
 	public async onGoalUpdate(callback: (event: DonationAlertsGoalUpdateEvent) => void): Promise<EventsListener> {
 		return await this._createListener<DonationAlertsGoalUpdateEventData, DonationAlertsGoalUpdateEvent>(
@@ -284,7 +313,8 @@ export class UserEventsClient extends EventEmitter {
 	 *
 	 * @param callback A function invoked whenever a poll update event is received.
 	 *                 The callback receives an instance of {@link DonationAlertsPollUpdateEvent}.
-	 * @returns An {@link EventsListener} instance that manages the subscription.
+	 * @returns The {@link EventsListener} once the channel subscription is confirmed.
+	 * @throws If the connection or subscription cannot be established.
 	 */
 	public async onPollUpdate(callback: (event: DonationAlertsPollUpdateEvent) => void): Promise<EventsListener> {
 		return await this._createListener<DonationAlertsPollUpdateEventData, DonationAlertsPollUpdateEvent>(
@@ -295,90 +325,114 @@ export class UserEventsClient extends EventEmitter {
 	}
 
 	/**
-	 * Unsubscribes and removes a listener for a specific channel.
+	 * Removes a listener and unsubscribes from its channel when no listeners remain on it.
 	 *
 	 * @remarks
 	 * If this is the last listener, the WebSocket connection is also closed.
+	 * A concurrent registration that is still waiting for that connection is cancelled as well.
 	 *
 	 * @param listener The {@link EventsListener} instance to be removed.
 	 */
 	public async removeEventsListener(listener: EventsListener): Promise<void> {
-		if (this._listeners.has(listener.channelName)) {
-			const existingListener = this._listeners.get(listener.channelName)!
-			this._unsubscribe(existingListener._subscription)
+		const channel = this._channels.get(listener.channelName)
 
-			this._listeners.delete(listener.channelName)
+		if (!channel?.callbacks.delete(listener) || channel.callbacks.size > 0)
+			return
 
-			if (this._listeners.size === 0)
-				await this._disconnect()
-		}
+		this._channels.delete(listener.channelName)
+		this._unsubscribe(channel.subscription)
+
+		if (this._channels.size === 0)
+			this._disconnect()
 	}
 
 	private async _connect(): Promise<void> {
-		if (!this.isConnected) {
-			const token = await this._apiClient.users.getSocketConnectionToken(this._userId, {
-				rateLimiterOptions: {
-					limitBehavior: 'enqueue',
-					priority: 5,
-				},
-			})
+		if (this._pendingConnection)
+			return await this._pendingConnection
 
-			return await new Promise<void>((resolve, reject) => {
-				try {
-					this._centrifuge.setToken(token)
+		if (this.isConnected)
+			return
 
-					const rejectTimer = setTimeout(
-						() => reject(new Error(`[USER:${this._userId}] Could not connect to Centrifugo server`)),
-						10_000,
-					)
+		const { signal } = this._connectionLifetime
 
-					this._centrifuge.once('connect', (ctx: ConnectContext) => {
-						clearTimeout(rejectTimer)
-						this._client = ctx.client
+		this._pendingConnection = this._openConnection(signal).finally(() => {
+			if (!signal.aborted)
+				this._pendingConnection = undefined
+		})
 
-						return resolve()
-					})
+		return await this._pendingConnection
+	}
 
-					this._centrifuge.connect()
-				}
-				catch (err) {
-					return reject(err)
-				}
-			})
+	private async _openConnection(signal: AbortSignal): Promise<void> {
+		const token = await this._apiClient.users.getSocketConnectionToken(this._userId, {
+			fetchOptions: { signal },
+			rateLimiterOptions: { limitBehavior: 'enqueue', priority: 5, signal },
+		})
+
+		signal.throwIfAborted()
+
+		// Centrifuge can reconnect on its own while the token request is pending.
+		if (this.isConnected)
+			return
+
+		const { promise, resolve, reject } = Promise.withResolvers<undefined>()
+		const connected = (): void => resolve(undefined)
+		const abort = (): void => reject(signal.reason)
+		const timeout = setTimeout(
+			() => reject(new Error(`[USER:${this._userId}] Could not connect to Centrifugo server`)),
+			SOCKET_TIMEOUT_MS,
+		)
+
+		signal.addEventListener('abort', abort, { once: true })
+		this._centrifuge.once('connect', connected)
+
+		try {
+			this._centrifuge.setToken(token)
+
+			// A manual disconnect clears Centrifuge's subscription registry.
+			for (const { subscription } of this._channels.values())
+				subscription.subscribe()
+
+			this._centrifuge.connect()
+			await promise
+		}
+		catch (err) {
+			if (!signal.aborted)
+				this._closeTransport()
+
+			throw err
+		}
+		finally {
+			clearTimeout(timeout)
+			signal.removeEventListener('abort', abort)
+			this._centrifuge.removeListener('connect', connected)
 		}
 	}
 
-	private async _disconnect(): Promise<void> {
-		return await new Promise<void>((resolve, reject) => {
-			if (this.isConnected) {
-				try {
-					this._logger.debug(`[USER:${this._userId}] Disconnecting...`)
+	private _disconnect(): void {
+		this._connectionLifetime.abort()
+		this._connectionLifetime = new AbortController()
+		this._pendingConnection = undefined
+		this._client = null
+		this._closeTransport()
+	}
 
-					const rejectTimer = setTimeout(() => {
-						this._logger.warn(
-							`[USER:${this._userId}] Disconnect timeout. But the connection should be already closed anyway.`,
-						)
+	private _closeTransport(): void {
+		const socket = this._socket
+		this._socket = undefined
 
-						resolve()
-					}, 10_000)
+		try {
+			this._centrifuge.disconnect()
+		}
+		finally {
+			if (socket) {
+				Object.assign(socket, { onopen: null, onmessage: null, onclose: null, onerror: null })
 
-					this._centrifuge.once('disconnect', () => {
-						clearTimeout(rejectTimer)
-						this._client = null
-
-						return resolve()
-					})
-
-					this._centrifuge.disconnect()
-				}
-				catch (err) {
-					return reject(err)
-				}
+				// Centrifuge only closes the transport after the WebSocket has opened.
+				if (socket.readyState === globalThis.WebSocket.CONNECTING)
+					socket.close()
 			}
-			else {
-				return resolve()
-			}
-		})
+		}
 	}
 
 	private async _createListener<D, T>(
@@ -386,29 +440,100 @@ export class UserEventsClient extends EventEmitter {
 		evt: new (data: D) => T,
 		callback: (event: T) => void,
 	): Promise<EventsListener> {
+		const { signal } = this._connectionLifetime
 		await this._connect()
+		signal.throwIfAborted()
 
-		const subscription = this._subscribe(transformChannel(channel, this._userId))
+		let entry = this._channels.get(channel)
 
-		subscription.on('publish', (ctx: PublicationContext) => {
-			this._logger.debug(`[USER:${this._userId}] [PUBLISH] (${channel as string}_${this._userId})`, ctx)
+		if (!entry) {
+			const callbacks = new Map<EventsListener, PublicationHandler>()
+			const fullChannel = transformChannel(channel, this._userId)
 
-			try {
-				return callback(new evt(ctx.data as D))
-			}
-			catch (err) {
-				this._logger.error(err)
-			}
-		})
+			const subscription = this._centrifuge.subscribe(
+				fullChannel,
+				{
+					...this._subscriptionListeners,
+					publish: (ctx: PublicationContext) => {
+						this._logger.debug(`[USER:${this._userId}] [PUBLISH] (${fullChannel})`, ctx)
 
-		const listener = new EventsListener(channel, this._userId, subscription, this)
-		this._listeners.set(channel, listener)
+						for (const { publish } of callbacks.values())
+							publish(ctx)
+					},
+				},
+			)
+			entry = { subscription, callbacks }
+			this._channels.set(channel, entry)
+		}
 
-		return listener
+		const listener = new EventsListener(channel, this._userId, entry.subscription.channel, this)
+
+		const handler: PublicationHandler = {
+			publish: ctx => {
+				try {
+					Promise.resolve(callback(new evt(ctx.data as D))).catch(err => this._logger.error(err))
+				}
+				catch (err) {
+					this._logger.error(err)
+				}
+			},
+			isConfirmed: false,
+		}
+
+		// Centrifuge can deliver publications before the registration promise resolves.
+		entry.callbacks.set(listener, handler)
+
+		try {
+			await this._waitForSubscription(entry, signal)
+			signal.throwIfAborted()
+			handler.isConfirmed = true
+
+			return listener
+		}
+		catch (err) {
+			await this.removeEventsListener(listener)
+			throw err
+		}
 	}
 
-	private _subscribe(channel: string): Subscription {
-		return this._centrifuge.subscribe(channel, this._subscriptionListeners)
+	private async _waitForSubscription(entry: ChannelListeners, signal: AbortSignal): Promise<void> {
+		if (entry.pending)
+			return await entry.pending
+
+		const { subscription } = entry
+		const { promise, resolve, reject } = Promise.withResolvers<undefined>()
+		const succeed = (): void => resolve(undefined)
+
+		const fail = (ctx: SubscribeErrorContext): void => {
+			reject(new Error(`Could not subscribe to ${ctx.channel}: ${ctx.message}`))
+		}
+
+		const abort = (): void => reject(signal.reason)
+		const timeout = setTimeout(
+			() => reject(new Error(`Could not subscribe to ${subscription.channel}: timed out`)),
+			SUBSCRIPTION_TIMEOUT_MS,
+		)
+
+		entry.pending = promise.finally(() => {
+			clearTimeout(timeout)
+			signal.removeEventListener('abort', abort)
+			subscription.removeListener('subscribe', succeed)
+			subscription.removeListener('error', fail)
+			entry.pending = undefined
+		})
+
+		signal.addEventListener('abort', abort, { once: true })
+		subscription.once('subscribe', succeed)
+		subscription.once('error', fail)
+
+		try {
+			subscription.ready(succeed, fail)
+		}
+		catch (err) {
+			reject(err)
+		}
+
+		return await entry.pending
 	}
 
 	private _unsubscribe(subscription: Subscription): void {

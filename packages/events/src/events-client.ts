@@ -123,23 +123,25 @@ export class EventsClient extends EventEmitter {
 	 * Unregisters a user and removes their listeners and event subscriptions.
 	 *
 	 * @remarks
-	 * If the user's client is not actively subscribed to channels, the WebSocket connection
-	 * will be closed.
+	 * Any pending connection is cancelled and active WebSocket connections are closed.
 	 *
 	 * @param user The ID of the user to remove.
 	 */
 	public async removeUser(user: UserIdResolvable): Promise<void> {
 		const userId = extractUserId(user)
+		const client = this._userClients.get(userId)
 
-		if (!this._userClients.has(userId))
+		if (!client)
 			return
 
-		const client = this._userClients.get(userId)!
-		await client.disconnect(true)
-
-		client.removeListener()
-
 		this._userClients.delete(userId)
+
+		try {
+			await client.disconnect(true)
+		}
+		finally {
+			client.removeListener()
+		}
 	}
 
 	/**
