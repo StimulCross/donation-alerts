@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { RefreshingAuthProvider } from '@donation-alerts/auth'
+import { MissingScopeError, RefreshingAuthProvider, StaticAuthProvider } from '@donation-alerts/auth'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiClient } from '../src/index.js'
+import { ApiClient, RateLimitError, RateLimitErrorCode } from '../src/index.js'
 
 const USER_ID = 123
 
@@ -64,6 +64,86 @@ describe('ApiClient requests', () => {
 			.toThrow('request cancelled')
 	})
 
+	it('should refresh after a 401 and retry with the new access token', async () => {
+		const seenAuthorizations: Array<string | null> = []
+
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+
+			if (new URL(request.url).pathname === '/oauth/token')
+				return Response.json({ access_token: 'fresh', expires_in: 3600 })
+
+			const authorization = request.headers.get('Authorization')
+			seenAuthorizations.push(authorization)
+
+			return authorization === 'Bearer fresh'
+				? Response.json({ data: { id: USER_ID } })
+				: new Response(null, { status: 401 })
+		})
+
+		await expect(api.callApi(USER_ID, { url: 'user/oauth' })).resolves.toEqual({ data: { id: USER_ID } })
+		expect(seenAuthorizations).toEqual(['Bearer access', 'Bearer fresh'])
+	})
+
+	it('should expose the rate limiter error and current error code on a 429 response', async () => {
+		vi.stubGlobal('fetch', () => new Response(null, { status: 429 }))
+
+		const request = api.callApi(USER_ID, { url: 'user/oauth' })
+		await expect(request).rejects.toBeInstanceOf(RateLimitError)
+		await expect(request).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
+	})
+
+	it('should retrieve the authenticated profile and expose its socket token', async () => {
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			expect(new URL(request.url).pathname).toBe('/api/v1/user/oauth')
+			expect(request.method).toBe('GET')
+			expect(request.headers.get('Authorization')).toBe('Bearer access')
+
+			return Response.json({ data: {
+				id: USER_ID,
+				code: 'channel',
+				name: 'Streamer',
+				avatar: 'https://example.test/avatar.png',
+				email: 'streamer@example.test',
+				socket_connection_token: 'socket-token',
+			} })
+		})
+
+		const user = await api.users.getUser({ id: String(USER_ID) })
+
+		expect(user.toJSON()).toEqual({
+			id: USER_ID,
+			code: 'channel',
+			name: 'Streamer',
+			avatar: 'https://example.test/avatar.png',
+			email: 'streamer@example.test',
+			socketConnectionToken: 'socket-token',
+		})
+
+		await expect(api.users.getSocketConnectionToken(user)).resolves.toBe('socket-token')
+	})
+
+	it('should reject an immediate second request when the local rate limiter cannot admit it', async () => {
+		vi.useFakeTimers({ toFake: ['performance'] })
+		const client = new ApiClient({ authProvider: api.authProvider })
+		const fetch = vi.fn(() => Response.json({ data: { id: USER_ID } }))
+		vi.stubGlobal('fetch', fetch)
+
+		try {
+			await expect(client.callApi(USER_ID, { url: 'user/oauth' })).resolves.toEqual({ data: { id: USER_ID } })
+
+			await expect(client.callApi(USER_ID, { url: 'user/oauth' }, {
+				rateLimiterOptions: { limitBehavior: 'reject' },
+			})).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
+
+			expect(fetch).toHaveBeenCalledTimes(1)
+		}
+		finally {
+			vi.useRealTimers()
+		}
+	})
+
 	it('should allow advancing again after stepping back from the last donation page', async () => {
 		const requestedPages: number[] = []
 
@@ -92,6 +172,133 @@ describe('ApiClient requests', () => {
 		expect(paginator.isFinished).toBe(false)
 		expect(paginator.currentPage).toBeUndefined()
 		expect(paginator.rawData).toBeUndefined()
+	})
+
+	it('should enforce the alert scope before sending a request', async () => {
+		const authProvider = new StaticAuthProvider('id')
+		authProvider.addUser(USER_ID, 'access', ['oauth-user-show'])
+		const client = new ApiClient({ authProvider })
+		const fetch = vi.fn()
+		vi.stubGlobal('fetch', fetch)
+
+		await expect(client.customAlerts.sendCustomAlert(USER_ID, { header: 'Hello' })).rejects.toBeInstanceOf(MissingScopeError)
+		expect(fetch).not.toHaveBeenCalled()
+	})
+
+	it('should send an encoded custom alert and map a response with nullable fields', async () => {
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			expect(new URL(request.url).pathname).toBe('/api/v1/custom_alert')
+			expect(request.method).toBe('POST')
+			expect(request.headers.get('Content-Type')).toBe('application/x-www-form-urlencoded')
+
+			expect(Object.fromEntries(new URLSearchParams(await request.text()))).toEqual({
+				external_id: 'alert-1',
+				header: 'A + B & C',
+				is_shown: '1',
+			})
+
+			return Response.json({ data: {
+				id: 8,
+				external_id: 'alert-1',
+				header: 'A + B & C',
+				message: null,
+				image_url: null,
+				sound_url: null,
+				is_shown: 1,
+				created_at: '2025-01-02T03:04:05Z',
+				shown_at: null,
+			} }, { status: 201 })
+		})
+
+		const alert = await api.customAlerts.sendCustomAlert(USER_ID, {
+			externalId: 'alert-1',
+			header: 'A + B & C',
+			shouldShow: false,
+		})
+
+		expect(alert.toJSON()).toEqual({
+			id: 8,
+			externalId: 'alert-1',
+			header: 'A + B & C',
+			message: null,
+			imageUrl: null,
+			soundUrl: null,
+			isShown: true,
+			creationDate: new Date('2025-01-02T03:04:05Z'),
+			showDate: null,
+		})
+	})
+
+	it.each([
+		{ method: 'createMerchandise', verb: 'POST', path: '/merchandise', includeIdentifiers: true },
+		{ method: 'createOrUpdateMerchandise', verb: 'POST', path: '/merchandise/store/sku', includeIdentifiers: false },
+		{ method: 'updateMerchandise', verb: 'PUT', path: '/merchandise/3', includeIdentifiers: true },
+	] as const)('should encode localized titles and sign the fields sent by $method', async ({ method, verb, path, includeIdentifiers }) => {
+		const title = { en_US: 'Bundle', ru_RU: 'Набор' }
+		const signedValues = includeIdentifiers ? '0125BundleUSDskustoreНабор' : '0125BundleUSDНабор'
+
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			expect(new URL(request.url).pathname).toBe(`/api/v1${path}`)
+			expect(request.method).toBe(verb)
+
+			expect(Object.fromEntries(new URLSearchParams(await request.text()))).toEqual({
+				...(includeIdentifiers ? { merchant_identifier: 'store', merchandise_identifier: 'sku' } : {}),
+				'title[en_US]': 'Bundle',
+				'title[ru_RU]': 'Набор',
+				'is_active': '0',
+				'is_percentage': '1',
+				'currency': 'USD',
+				'price_user': '2',
+				'price_service': '5',
+				'signature': createHash('sha256').update(`${signedValues}secret`).digest('hex'),
+			})
+
+			return Response.json({ data: {
+				id: 3,
+				merchant: { identifier: 'store', name: 'Merchant' },
+				identifier: 'sku',
+				title,
+				is_active: 0,
+				is_percentage: 1,
+				currency: 'USD',
+				price_user: 2,
+				price_service: 5,
+				url: null,
+				img_url: null,
+				end_at: null,
+			} })
+		})
+
+		const data = {
+			merchantIdentifier: 'store',
+			merchandiseIdentifier: 'sku',
+			title,
+			isActive: false,
+			isPercentage: true,
+			currency: 'USD' as const,
+			priceUser: 2,
+			priceService: 5,
+		}
+		const item = method === 'updateMerchandise'
+			? await api.merchandise.updateMerchandise(USER_ID, 3, data)
+			: await api.merchandise[method](USER_ID, data)
+
+		expect(item.toJSON()).toEqual({
+			id: 3,
+			merchant: { identifier: 'store', name: 'Merchant' },
+			identifier: 'sku',
+			title,
+			isActive: false,
+			isPercentage: true,
+			currency: 'USD',
+			priceUser: 2,
+			priceService: 5,
+			url: null,
+			imageUrl: null,
+			endDate: null,
+		})
 	})
 
 	it('should include the target user and quantity in a signed sale alert', async () => {
@@ -148,5 +355,131 @@ describe('ApiClient requests', () => {
 			isShown: false,
 			showDate: null,
 		})
+	})
+
+	it.each([
+		['subscribeUserToDonationAlertEvents', '$alerts:donation'],
+		['subscribeUserToGoalUpdateEvents', '$goals:goal'],
+		['subscribeUserToPollUpdateEvents', '$polls:poll'],
+	] as const)('should authorize the user channel through %s', async (method, channel) => {
+		const fullChannel = `${channel}_123`
+
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			expect(new URL(request.url).pathname).toBe('/api/v1/centrifuge/subscribe')
+			expect(request.method).toBe('POST')
+			expect(await request.json()).toEqual({ client: 'socket-client', channels: [fullChannel] })
+
+			return Response.json({ channels: [{ channel: fullChannel, token: 'channel-token' }] })
+		})
+
+		const subscription = await api.centrifugo[method](USER_ID, 'socket-client')
+
+		expect(subscription.toJSON()).toEqual({ channel: fullChannel, token: 'channel-token' })
+	})
+
+	it('should reject a single-channel authorization when it receives no token', async () => {
+		vi.stubGlobal('fetch', () => Response.json({ channels: [] }))
+
+		await expect(api.centrifugo.subscribeUserToPollUpdateEvents(USER_ID, 'socket-client'))
+			.rejects
+			.toThrow('Could not subscribe to the private channel')
+	})
+
+	it('should format requested private channels and return only the channels authorized by the server', async () => {
+		vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			expect(new URL(request.url).pathname).toBe('/api/v1/centrifuge/subscribe')
+			expect(request.method).toBe('POST')
+
+			expect(await request.json()).toEqual({
+				client: 'socket-client',
+				channels: ['$alerts:donation_123', '$goals:goal_123'],
+			})
+
+			return Response.json({ channels: [{ channel: '$goals:goal_123', token: 'goal-token' }] })
+		})
+
+		const authorized = await api.centrifugo.subscribeUserToPrivateChannels({ id: '123' }, 'socket-client', [
+			'$alerts:donation',
+			'$goals:goal',
+		])
+
+		expect(authorized.map(channel => channel.toJSON())).toEqual([{ channel: '$goals:goal_123', token: 'goal-token' }])
+	})
+
+	it('should iterate over donation pages in order and finish without requesting a page beyond the last one', async () => {
+		const pages: number[] = []
+
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const url = new URL(new Request(input, init).url)
+			expect(url.pathname).toBe('/api/v1/alerts/donations')
+			const page = Number(url.searchParams.get('page'))
+			expect(page).toBeLessThanOrEqual(2)
+			pages.push(page)
+
+			return Response.json({
+				data: [{ id: page, is_shown: 0, shown_at: null, created_at: '2025-01-02T03:04:05Z' }],
+				meta: { current_page: page, last_page: 2, per_page: 1, from: page, to: page, total: 2 },
+			})
+		})
+
+		const paginator = api.donations.createDonationsPaginator(USER_ID)
+		const received: number[][] = []
+
+		for await (const page of paginator)
+			received.push(page.map(donation => donation.id))
+
+		expect(received).toEqual([[1], [2]])
+		expect(pages).toEqual([1, 2])
+		expect(paginator.isFinished).toBe(true)
+
+		await expect(paginator.getAll()).resolves.toMatchObject([{ id: 1 }, { id: 2 }])
+		expect(pages).toEqual([1, 2, 1, 2])
+		expect(paginator.rawData).toBeUndefined()
+
+		const result = await api.donations.getDonations(USER_ID, { page: 2 })
+		expect(result.pagination).toEqual({ currentPage: 2, lastPage: 2, perPage: 1, from: 2, to: 2, total: 2 })
+		expect(result.data[0].toJSON()).toMatchObject({ id: 2, isShown: false, showDate: null })
+	})
+
+	it('should preserve metadata for an empty donation history and stop after the first page', async () => {
+		const path = 'https://example.test/api/v1/alerts/donations'
+		const fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+			const url = new URL(new Request(input, init).url)
+			expect(url.searchParams.get('page')).toBe('1')
+
+			return Response.json({
+				data: [],
+				meta: { path, current_page: 1, last_page: 1, per_page: 30, from: null, to: null, total: 0 },
+			})
+		})
+		vi.stubGlobal('fetch', fetch)
+
+		const paginator = api.donations.createDonationsPaginator(USER_ID)
+		await expect(paginator.getNext()).resolves.toEqual([])
+
+		expect(paginator).toMatchObject({
+			path,
+			currentPage: 1,
+			totalPages: 1,
+			perPage: 30,
+			from: null,
+			to: null,
+			total: 0,
+			isFinished: true,
+		})
+
+		await expect(paginator.getNext()).resolves.toEqual([])
+		expect(fetch).toHaveBeenCalledTimes(1)
+
+		const pages = []
+
+		for await (const page of paginator)
+			pages.push(page)
+
+		expect(pages).toEqual([])
+		await expect(api.donations.getAllDonations(USER_ID)).resolves.toEqual([])
+		expect(fetch).toHaveBeenCalledTimes(3)
 	})
 })

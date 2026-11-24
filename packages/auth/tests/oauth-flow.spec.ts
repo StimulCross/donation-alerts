@@ -79,6 +79,15 @@ describe('OAuth token flows', () => {
 		expect(onRefresh).not.toHaveBeenCalled()
 	})
 
+	it('should require a redirect URI before starting the code exchange', async () => {
+		const fetch = vi.fn()
+		vi.stubGlobal('fetch', fetch)
+		const provider = new RefreshingAuthProvider({ clientId: CONFIG.clientId, clientSecret: CONFIG.clientSecret })
+
+		await expect(provider.addUserForCode('code', SCOPES)).rejects.toThrow('redirectUri')
+		expect(fetch).not.toHaveBeenCalled()
+	})
+
 	it('should send a space-delimited scope and retain the old refresh token until the server rotates it', async () => {
 		const usedRefreshTokens: Array<string | null> = []
 

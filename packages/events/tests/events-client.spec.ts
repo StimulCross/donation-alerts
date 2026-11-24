@@ -37,6 +37,21 @@ describe('EventsClient subscriptions', () => {
 		vi.useRealTimers()
 	})
 
+	it('should reject duplicate registrations and require registration again after removal', async () => {
+		const original = events.getUserClient(USER_ID)
+		const user = { id: String(USER_ID) }
+
+		expect(() => events.addUser(user)).toThrow('already registered')
+		expect(events.getUserClient(user)).toBe(original)
+
+		await events.removeUser(user)
+
+		expect(events.hasUser(user)).toBe(false)
+		await expect(events.onDonation(user, vi.fn())).rejects.toThrow('is not registered')
+		expect(events.addUser(user)).not.toBe(original)
+		expect(TestSocket.connections).toHaveLength(0)
+	})
+
 	it('should cancel a subscription when the user is removed while the socket token request is pending', async () => {
 		const requestStarted = Promise.withResolvers<undefined>()
 		const response = Promise.withResolvers<Response>()
