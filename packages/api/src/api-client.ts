@@ -145,8 +145,12 @@ export class ApiClient {
 					: undefined)
 			: null
 
-		if (!token)
-			return await callDonationAlertsApi<T>(callOptions, undefined, this._config.fetchOptions)
+		if (!token) {
+			return await callDonationAlertsApi<T>(callOptions, undefined, {
+				...this._config.fetchOptions,
+				...requestOptions?.fetchOptions,
+			})
+		}
 
 		let response = await this._callApiInternal(callOptions, token.accessToken, requestOptions)
 

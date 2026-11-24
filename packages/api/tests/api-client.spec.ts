@@ -49,6 +49,21 @@ describe('ApiClient requests', () => {
 		await expect(api.merchandise.getUserDataFromPromocode(USER_ID, 'missing')).resolves.toBeNull()
 	})
 
+	it('should pass per-request cancellation to fetch when authentication is disabled', async () => {
+		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			request.signal.throwIfAborted()
+
+			return Response.json({ data: {} })
+		})
+
+		const signal = AbortSignal.abort(new Error('request cancelled'))
+
+		await expect(api.callApi(USER_ID, { url: 'user/oauth', auth: false }, { fetchOptions: { signal } }))
+			.rejects
+			.toThrow('request cancelled')
+	})
+
 	it('should include the target user and quantity in a signed sale alert', async () => {
 		vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
 			const request = new Request(input, init)
