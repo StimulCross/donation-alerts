@@ -1,6 +1,7 @@
 import type { DonationAlertsApiCallOptions } from '../interfaces/donation-alerts-api-call-options.js'
 import { qsStringify } from '@donation-alerts/common'
 import { HttpError } from '../errors/http.error.js'
+import { getDonationAlertsApiUrl } from './det-donation-alerts-api-url.js'
 
 /** @internal */
 export async function handleDonationAlertsApiResponseError(
@@ -8,12 +9,22 @@ export async function handleDonationAlertsApiResponseError(
 	options: DonationAlertsApiCallOptions,
 ): Promise<void> {
 	if (!response.ok) {
-		const isJson = response.headers.get('Content-Type') === 'application/json'
-		const text = isJson
-			? JSON.stringify(await response.json(), null, 2)
-			: await response.text()
-		const params = qsStringify(options.query, true)
-		const fullUrl = `${options.url}${params}`
+		const contentType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase()
+		let text = await response.text()
+		let isJson = false
+
+		if (text && (contentType === 'application/json' || contentType?.endsWith('+json'))) {
+			try {
+				text = JSON.stringify(JSON.parse(text), null, 2)
+				isJson = true
+			}
+			catch {
+				// Keep the original response body if it cannot be parsed as JSON.
+			}
+		}
+
+		const url = getDonationAlertsApiUrl(options.url, options.type ?? 'api')
+		const fullUrl = `${url}${qsStringify(options.query, true)}`
 
 		throw new HttpError(response.status, response.statusText, fullUrl, options.method ?? 'GET', text, isJson)
 	}
