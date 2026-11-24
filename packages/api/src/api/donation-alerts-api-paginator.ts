@@ -123,6 +123,7 @@ export class DonationAlertsApiPaginator<D, T> {
 		this._to = undefined
 		this._perPage = undefined
 		this._total = undefined
+		this._currentData = undefined
 	}
 
 	/**
@@ -290,8 +291,7 @@ export class DonationAlertsApiPaginator<D, T> {
 	}
 
 	private _processData(data: DonationAlertsResponseWithMeta<D>): T[] {
-		if (data.meta.current_page >= data.meta.last_page)
-			this._isFinished = true
+		this._isFinished = data.meta.current_page >= data.meta.last_page
 
 		this._currentPage = data.meta.current_page
 		this._currentData = data
