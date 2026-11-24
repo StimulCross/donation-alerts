@@ -483,7 +483,7 @@ The default rate limiter implementation supports the following options for all A
 
 - `limitBehavior` - overrides the default limit behavior. Can be set to `enqueue` (default) or `reject`. If set to `reject`, the rate limiter will throw a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [LIMIT_EXCEEDED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code when the limit is reached.
 - `priority` - sets the priority of the request. Can be set to:
-    - `Priority.Highest` or `5`
+  - `Priority.Highest` or `5`
     - `Priority.High` or `4`
     - `Priority.Normal` or `3` (default)
     - `Priority.Low` or `2`

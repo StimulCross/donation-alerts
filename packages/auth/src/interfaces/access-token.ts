@@ -5,22 +5,22 @@ export interface AccessToken {
 	/**
 	 * The access token, required for all authenticated requests to the Donation Alerts API.
 	 */
-	readonly accessToken: string;
+	readonly accessToken: string
 
 	/**
 	 * The refresh token used to obtain a new access token when the current one expires.
 	 */
-	readonly refreshToken: string;
+	readonly refreshToken: string
 
 	/**
 	 * The time remaining, in seconds from the obtainment timestamp, until the access token expires.
 	 */
-	readonly expiresIn: number;
+	readonly expiresIn: number
 
 	/**
 	 * The timestamp, in milliseconds since UNIX epoch, when the token was obtained.
 	 */
-	readonly obtainmentTimestamp: number;
+	readonly obtainmentTimestamp: number
 
 	/**
 	 * An optional list of scopes that this access token is valid for.
@@ -43,7 +43,7 @@ export interface AccessToken {
 	 * - Save the scopes alongside the access tokens in your application's persistent storage. This ensures
 	 * that scope management for your access tokens is accurate and reliable.
 	 */
-	scopes?: string[];
+	scopes?: string[]
 }
 
 /**
@@ -53,5 +53,5 @@ export interface AccessTokenWithUserId extends AccessToken {
 	/**
 	 * The ID of the user associated with this access token.
 	 */
-	readonly userId: number;
+	readonly userId: number
 }

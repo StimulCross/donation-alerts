@@ -1,4 +1,4 @@
-import { type AccessToken } from './access-token.js';
+import type { AccessToken } from './access-token.js'
 
 /**
  * An abstraction over a storage mechanism for access tokens.
@@ -13,7 +13,7 @@ export interface AuthStorage {
 	 *
 	 * @returns The retrieved token, or `null` if no token was found.
 	 */
-	get(userId: number): Promise<AccessToken | null>;
+	get: (userId: number) => Promise<AccessToken | null>
 
 	/**
 	 * Sets an access token for the given user ID.
@@ -24,7 +24,7 @@ export interface AuthStorage {
 	 *
 	 * @returns `true` if the operation was successful, `false` otherwise.
 	 */
-	set(userId: number, token: AccessToken, ttlMs?: number): Promise<boolean>;
+	set: (userId: number, token: AccessToken, ttlMs?: number) => Promise<boolean>
 
 	/**
 	 * Deletes an access token for the given user ID.
@@ -33,12 +33,12 @@ export interface AuthStorage {
 	 *
 	 * @returns `true` if the operation was successful, `false` otherwise.
 	 */
-	delete(userId: number): Promise<boolean>;
+	delete: (userId: number) => Promise<boolean>
 
 	/**
 	 * Clears all stored access tokens.
 	 */
-	clear(): Promise<void>;
+	clear: () => Promise<void>
 
 	/**
 	 * Destroys the storage.
@@ -46,15 +46,15 @@ export interface AuthStorage {
 	 * @remarks
 	 * This method cleans resources for graceful shutdown. It should not be used for any other purpose.
 	 */
-	destroy?(): Promise<void>;
+	destroy?: () => Promise<void>
 
 	/**
 	 * Acquires a lock to prevent concurrent access to the storage.
 	 */
-	acquireLock?(userId: number): Promise<void>;
+	acquireLock?: (userId: number) => Promise<void>
 
 	/**
 	 * Releases the lock acquired by {@link acquireLock}.
 	 */
-	releaseLock?(userId: number): Promise<void>;
+	releaseLock?: (userId: number) => Promise<void>
 }

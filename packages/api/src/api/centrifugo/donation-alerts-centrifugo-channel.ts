@@ -1,22 +1,22 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsCentrifugoChannelsResponseData {
-	channels: DonationAlertsCentrifugoChannel[];
+	channels: DonationAlertsCentrifugoChannel[]
 }
 
 /** @internal */
 export interface DonationAlertsCentrifugoChannelData {
-	channel: string;
-	token: string;
+	channel: string
+	token: string
 }
 
 /**
  * Represents a Donation Alerts Centrifugo private channel as a plain JavaScript object.
  */
 export interface DonationAlertsCentrifugoChannelJson {
-	channel: string;
-	token: string;
+	channel: string
+	token: string
 }
 
 /**
@@ -38,7 +38,7 @@ export class DonationAlertsCentrifugoChannel extends DataObject<
 	 * `$alerts:donation_12345`.
 	 */
 	public get channel(): string {
-		return this[rawDataSymbol].channel;
+		return this[rawDataSymbol].channel
 	}
 
 	/**
@@ -48,13 +48,13 @@ export class DonationAlertsCentrifugoChannel extends DataObject<
 	 * This token is required to establish a connection to the respective private channel.
 	 */
 	public get token(): string {
-		return this[rawDataSymbol].token;
+		return this[rawDataSymbol].token
 	}
 
 	public override toJSON(): DonationAlertsCentrifugoChannelJson {
 		return {
 			channel: this.channel,
 			token: this.token,
-		};
+		}
 	}
 }

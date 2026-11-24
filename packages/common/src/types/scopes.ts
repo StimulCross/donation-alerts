@@ -22,4 +22,4 @@ export type DonationAlertsApiScope =
 	| 'oauth-custom_alert-store'
 	| 'oauth-donation-subscribe'
 	| 'oauth-goal-subscribe'
-	| 'oauth-poll-subscribe';
+	| 'oauth-poll-subscribe'

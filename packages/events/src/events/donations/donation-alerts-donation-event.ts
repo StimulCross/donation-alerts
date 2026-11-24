@@ -1,15 +1,16 @@
+import type { DonationAlertsOutputCurrency } from '@donation-alerts/common'
 import {
 	DataObject,
+
+	mapNullable,
 	rawDataSymbol,
 	ReadDocumentation,
-	type DonationAlertsOutputCurrency,
-	mapNullable,
-} from '@donation-alerts/common';
+} from '@donation-alerts/common'
 
 /**
  * Type of the alert. Always `Donations` in this case.
  */
-export type DonationEventNameType = 'Donations';
+export type DonationEventNameType = 'Donations'
 
 /**
  * The message type for donations.
@@ -17,36 +18,36 @@ export type DonationEventNameType = 'Donations';
  * @remarks
  * The message can either be a plain text message (`text`) or a message containing audio (`audio`).
  */
-export type DonationEventMessageType = 'text' | 'audio';
+export type DonationEventMessageType = 'text' | 'audio'
 
 /** @internal */
 export interface DonationAlertsDonationEventData {
-	id: number;
-	name: DonationEventNameType;
-	username: string;
-	message_type: DonationEventMessageType;
-	message: string;
-	amount: number;
-	currency: DonationAlertsOutputCurrency;
-	is_shown: 0 | 1;
-	created_at: string;
-	shown_at: string | null;
+	id: number
+	name: DonationEventNameType
+	username: string
+	message_type: DonationEventMessageType
+	message: string
+	amount: number
+	currency: DonationAlertsOutputCurrency
+	is_shown: 0 | 1
+	created_at: string
+	shown_at: string | null
 }
 
 /**
  * Represents a Donation Alerts donation event as a plain JavaScript object.
  */
 export interface DonationAlertsDonationEventJson {
-	id: number;
-	name: DonationEventNameType;
-	username: string;
-	messageType: DonationEventMessageType;
-	message: string;
-	amount: number;
-	currency: DonationAlertsOutputCurrency;
-	isShown: boolean;
-	creationDate: Date;
-	showDate: Date | null;
+	id: number
+	name: DonationEventNameType
+	username: string
+	messageType: DonationEventMessageType
+	message: string
+	amount: number
+	currency: DonationAlertsOutputCurrency
+	isShown: boolean
+	creationDate: Date
+	showDate: Date | null
 }
 
 /**
@@ -65,7 +66,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * The unique identifier for the donation alert.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -75,7 +76,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * Always returns `Donations` in this context.
 	 */
 	public get name(): DonationEventNameType {
-		return this[rawDataSymbol].name;
+		return this[rawDataSymbol].name
 	}
 
 	/**
@@ -85,7 +86,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * This is the name that the user who sent the donation chose to display publicly.
 	 */
 	public get username(): string {
-		return this[rawDataSymbol].username;
+		return this[rawDataSymbol].username
 	}
 
 	/**
@@ -97,21 +98,21 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * - `audio` — A message that includes an audio component.
 	 */
 	public get messageType(): DonationEventMessageType {
-		return this[rawDataSymbol].message_type;
+		return this[rawDataSymbol].message_type
 	}
 
 	/**
 	 * The message sent by the donor along with the donation.
 	 */
 	public get message(): string {
-		return this[rawDataSymbol].message;
+		return this[rawDataSymbol].message
 	}
 
 	/**
 	 * The donated amount.
 	 */
 	public get amount(): number {
-		return this[rawDataSymbol].amount;
+		return this[rawDataSymbol].amount
 	}
 
 	/**
@@ -121,7 +122,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * This value represents the currency code in ISO 4217 format (e.g., `USD`, `EUR`, `RUB`).
 	 */
 	public get currency(): DonationAlertsOutputCurrency {
-		return this[rawDataSymbol].currency;
+		return this[rawDataSymbol].currency
 	}
 
 	/**
@@ -130,7 +131,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * @returns `true` if the donation alert has been displayed; otherwise, `false`.
 	 */
 	public get isShown(): boolean {
-		return this[rawDataSymbol].is_shown === 1;
+		return this[rawDataSymbol].is_shown === 1
 	}
 
 	/**
@@ -139,7 +140,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * @returns A `Date` object representing the donation creation time.
 	 */
 	public get creationDate(): Date {
-		return new Date(this[rawDataSymbol].created_at);
+		return new Date(this[rawDataSymbol].created_at)
 	}
 
 	/**
@@ -148,7 +149,7 @@ export class DonationAlertsDonationEvent extends DataObject<
 	 * @returns A `Date` object if the alert was shown; `null` otherwise.
 	 */
 	public get showDate(): Date | null {
-		return mapNullable(this[rawDataSymbol].shown_at, (v: string) => new Date(v));
+		return mapNullable(this[rawDataSymbol].shown_at, (v: string) => new Date(v))
 	}
 
 	public override toJSON(): DonationAlertsDonationEventJson {
@@ -163,6 +164,6 @@ export class DonationAlertsDonationEvent extends DataObject<
 			isShown: this.isShown,
 			creationDate: this.creationDate,
 			showDate: this.showDate,
-		};
+		}
 	}
 }

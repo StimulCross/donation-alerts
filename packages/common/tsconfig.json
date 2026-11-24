@@ -1,9 +1,15 @@
 {
-	"extends": "../../tsconfig.base.json",
-	"compilerOptions": {
-		"rootDir": "src",
-		"outDir": "lib"
-	},
-	"include": ["src"],
-	"exclude": ["node_modules", "lib"]
+	"extends": "@donation-alerts/typescript-config/tsconfig.base.json",
+	"include": [
+		"src",
+		"tests",
+		"*.ts",
+		"*.mts",
+		"*.cts"
+	],
+	"exclude": [
+		"node_modules",
+		"lib",
+		"coverage"
+	]
 }

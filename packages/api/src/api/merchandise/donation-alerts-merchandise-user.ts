@@ -1,8 +1,8 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsMerchandiseUserData {
-	user_id: number;
+	user_id: number
 }
 
 /**
@@ -12,7 +12,7 @@ export interface DonationAlertsMerchandiseUserJson {
 	/**
 	 * DonationAlerts user ID to which this advertising promocode is referenced.
 	 */
-	userId: number;
+	userId: number
 }
 
 /**
@@ -32,12 +32,12 @@ export class DonationAlertsMerchandiseUser extends DataObject<
 	 * @returns The user ID as a number.
 	 */
 	public get userId(): number {
-		return this[rawDataSymbol].user_id;
+		return this[rawDataSymbol].user_id
 	}
 
 	public override toJSON(): DonationAlertsMerchandiseUserJson {
 		return {
 			userId: this.userId,
-		};
+		}
 	}
 }

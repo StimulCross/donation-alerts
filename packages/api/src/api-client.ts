@@ -1,31 +1,34 @@
+import type { DonationAlertsApiCallOptions } from '@donation-alerts/api-call'
+import type { AccessTokenWithUserId, AuthProvider } from '@donation-alerts/auth'
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { Logger } from '@stimulcross/logger'
+import type { RateLimiter } from '@stimulcross/rate-limiter'
+import type { ApiConfig } from './interfaces/api-config.js'
+import type { DonationAlertsApiRequestOptions } from './interfaces/donation-alerts-api-request-options.js'
 import {
 	callDonationAlertsApi,
 	callDonationAlertsApiRaw,
-	type DonationAlertsApiCallOptions,
 	handleDonationAlertsApiResponseError,
 	transformDonationAlertsResponse,
-} from '@donation-alerts/api-call';
-import { type AccessTokenWithUserId, type AuthProvider } from '@donation-alerts/auth';
-import { extractUserId, Memoize, ReadDocumentation, type UserIdResolvable } from '@donation-alerts/common';
-import { createLogger, type Logger } from '@stimulcross/logger';
-import { type RateLimiter, RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter';
-import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket';
-import { DonationAlertsCentrifugoApi } from './api/centrifugo/donation-alerts-centrifugo-api.js';
-import { DonationAlertsCustomAlertsApi } from './api/custom-alerts/donation-alerts-custom-alerts-api.js';
-import { DonationAlertsDonationsApi } from './api/donations/donation-alerts-donations-api.js';
-import { DonationAlertsMerchandiseApi } from './api/merchandise/donation-alerts-merchandise-api.js';
-import { DonationAlertsUsersApi } from './api/users/donation-alerts-users-api.js';
-import { type ApiConfig } from './interfaces/api-config.js';
-import { type DonationAlertsApiRequestOptions } from './interfaces/donation-alerts-api-request-options.js';
+} from '@donation-alerts/api-call'
+import { extractUserId, Memoize, ReadDocumentation } from '@donation-alerts/common'
+import { createLogger } from '@stimulcross/logger'
+import { RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
+import { DonationAlertsCentrifugoApi } from './api/centrifugo/donation-alerts-centrifugo-api.js'
+import { DonationAlertsCustomAlertsApi } from './api/custom-alerts/donation-alerts-custom-alerts-api.js'
+import { DonationAlertsDonationsApi } from './api/donations/donation-alerts-donations-api.js'
+import { DonationAlertsMerchandiseApi } from './api/merchandise/donation-alerts-merchandise-api.js'
+import { DonationAlertsUsersApi } from './api/users/donation-alerts-users-api.js'
 
 /**
  * The client for interacting with the Donation Alerts API.
  */
 @ReadDocumentation('api')
 export class ApiClient {
-	private readonly _config: ApiConfig;
-	private readonly _logger: Logger;
-	private readonly _rateLimiter: RateLimiter;
+	private readonly _config: ApiConfig
+	private readonly _logger: Logger
+	private readonly _rateLimiter: RateLimiter
 
 	/**
 	 * Creates a new instance of the API client.
@@ -34,33 +37,33 @@ export class ApiClient {
 	 * @throws Error if the `authProvider` is not supplied in the configuration.
 	 */
 	constructor(config: ApiConfig) {
-		// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-		if (!config.authProvider) {
-			throw new Error('No auth provider given. Please supply the `authProvider` option.');
-		}
+		// eslint-disable-next-line ts/no-unnecessary-condition
+		if (!config.authProvider)
+			throw new Error('No auth provider given. Please supply the `authProvider` option.')
 
-		this._config = config;
-		this._logger = createLogger({ context: 'da:api', ...config.loggerOptions });
+		this._config = config
+		this._logger = createLogger({ context: 'da:api', ...config.loggerOptions })
 
 		this._rateLimiter =
-			config.rateLimiter ??
-			new TokenBucketLimiter({
+			config.rateLimiter
+			?? new TokenBucketLimiter({
 				capacity: 1,
 				refillRate: 0.95,
 				limitBehavior: 'enqueue',
+				// @ts-expect-error FIXME
 				loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
 				queue: {
 					capacity: 10,
 					maxWaitMs: 10_000,
 				},
-			});
+			})
 	}
 
 	/**
 	 * The authentication provider used by the client.
 	 */
 	public get authProvider(): AuthProvider {
-		return this._config.authProvider;
+		return this._config.authProvider
 	}
 
 	/**
@@ -70,7 +73,7 @@ export class ApiClient {
 	 */
 	@Memoize()
 	public get users(): DonationAlertsUsersApi {
-		return new DonationAlertsUsersApi(this);
+		return new DonationAlertsUsersApi(this)
 	}
 
 	/**
@@ -80,7 +83,7 @@ export class ApiClient {
 	 */
 	@Memoize()
 	public get donations(): DonationAlertsDonationsApi {
-		return new DonationAlertsDonationsApi(this);
+		return new DonationAlertsDonationsApi(this)
 	}
 
 	/**
@@ -90,7 +93,7 @@ export class ApiClient {
 	 */
 	@Memoize()
 	public get customAlerts(): DonationAlertsCustomAlertsApi {
-		return new DonationAlertsCustomAlertsApi(this);
+		return new DonationAlertsCustomAlertsApi(this)
 	}
 
 	/**
@@ -101,7 +104,7 @@ export class ApiClient {
 	 */
 	@Memoize()
 	public get centrifugo(): DonationAlertsCentrifugoApi {
-		return new DonationAlertsCentrifugoApi(this);
+		return new DonationAlertsCentrifugoApi(this)
 	}
 
 	/**
@@ -111,7 +114,7 @@ export class ApiClient {
 	 */
 	@Memoize()
 	public get merchandise(): DonationAlertsMerchandiseApi {
-		return new DonationAlertsMerchandiseApi(this);
+		return new DonationAlertsMerchandiseApi(this)
 	}
 
 	/**
@@ -131,31 +134,32 @@ export class ApiClient {
 		callOptions: DonationAlertsApiCallOptions,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<T> {
-		const userId = extractUserId(user);
+		const userId = extractUserId(user)
 
-		const { authProvider } = this._config;
-		const shouldAuth = callOptions.auth ?? true;
+		const { authProvider } = this._config
+		const shouldAuth = callOptions.auth ?? true
 		let token: AccessTokenWithUserId | null = shouldAuth
-			? await authProvider.getAccessTokenForUser(userId, callOptions.scope ? [callOptions.scope] : undefined)
-			: null;
+			? await authProvider.getAccessTokenForUser(userId, callOptions.scope
+					? [callOptions.scope]
+					: undefined)
+			: null
 
-		if (!token) {
-			return await callDonationAlertsApi<T>(callOptions, undefined, this._config.fetchOptions);
-		}
+		if (!token)
+			return await callDonationAlertsApi<T>(callOptions, undefined, this._config.fetchOptions)
 
-		let response = await this._callApiInternal(callOptions, token.accessToken, requestOptions);
+		let response = await this._callApiInternal(callOptions, token.accessToken, requestOptions)
 
 		if (response.status === 401 && authProvider.refreshAccessTokenForUser) {
-			token = await authProvider.refreshAccessTokenForUser(userId);
-			response = await this._callApiInternal(callOptions, token.accessToken, requestOptions);
+			token = await authProvider.refreshAccessTokenForUser(userId)
+			response = await this._callApiInternal(callOptions, token.accessToken, requestOptions)
 		}
 
-		if (response.status === 429) {
-			throw new RateLimitError(RateLimitErrorCode.LimitExceeded);
-		}
+		if (response.status === 429)
+			throw new RateLimitError(RateLimitErrorCode.LimitExceeded)
 
-		await handleDonationAlertsApiResponseError(response, callOptions);
-		return await transformDonationAlertsResponse<T>(response);
+		await handleDonationAlertsApiResponseError(response, callOptions)
+
+		return await transformDonationAlertsResponse<T>(response)
 	}
 
 	private async _callApiInternal(
@@ -163,35 +167,35 @@ export class ApiClient {
 		accessToken?: string,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<Response> {
-		const fetchOptions = { ...this._config.fetchOptions, ...requestOptions?.fetchOptions };
-		const type = callOptions.type ?? 'api';
-
-		this._logger.debug(`Calling ${type}: ${callOptions.method ?? 'GET'} ${callOptions.url}`);
-
-		if (callOptions.query) {
-			this._logger.trace(`Query: ${JSON.stringify(callOptions.query)}`);
+		const fetchOptions = {
+			...this._config.fetchOptions,
+			...requestOptions?.fetchOptions,
 		}
+		const type = callOptions.type ?? 'api'
 
-		if (callOptions.jsonBody) {
-			this._logger.trace(`Request JSON body: ${JSON.stringify(callOptions.jsonBody)}`);
-		}
+		this._logger.debug(`Calling ${type}: ${callOptions.method ?? 'GET'} ${callOptions.url}`)
 
-		if (callOptions.formBody) {
-			this._logger.trace(`Request form body: ${JSON.stringify(callOptions.formBody)}`);
-		}
+		if (callOptions.query)
+			this._logger.verbose(`Query: ${JSON.stringify(callOptions.query)}`)
+
+		if (callOptions.jsonBody)
+			this._logger.verbose(`Request JSON body: ${JSON.stringify(callOptions.jsonBody)}`)
+
+		if (callOptions.formBody)
+			this._logger.verbose(`Request form body: ${JSON.stringify(callOptions.formBody)}`)
 
 		const response =
 			type === 'api'
 				? await this._rateLimiter.run(
-						() => callDonationAlertsApiRaw(callOptions, accessToken, fetchOptions),
+						async () => await callDonationAlertsApiRaw(callOptions, accessToken, fetchOptions),
 						requestOptions?.rateLimiterOptions,
 					)
-				: await callDonationAlertsApiRaw(callOptions, accessToken, fetchOptions);
+				: await callDonationAlertsApiRaw(callOptions, accessToken, fetchOptions)
 
 		this._logger.debug(
 			`Called API: ${callOptions.method ?? 'GET'} ${callOptions.url} - result: ${response.status}`,
-		);
+		)
 
-		return response;
+		return response
 	}
 }

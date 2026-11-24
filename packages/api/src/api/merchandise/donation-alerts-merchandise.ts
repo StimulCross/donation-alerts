@@ -1,57 +1,47 @@
-import {
-	DataObject,
-	rawDataSymbol,
-	ReadDocumentation,
-	type DonationAlertsLocaleCode,
-	type DonationAlertsOutputCurrency,
-	mapNullable,
-	Memoize,
-} from '@donation-alerts/common';
-import {
-	DonationAlertsMerchandiseMerchant,
-	type DonationAlertsMerchandiseMerchantData,
-	type DonationAlertsMerchandiseMerchantJson,
-} from './donation-alerts-merchandise-merchant.js';
+import type { DonationAlertsLocaleCode, DonationAlertsOutputCurrency } from '@donation-alerts/common'
+import type { DonationAlertsMerchandiseMerchantData, DonationAlertsMerchandiseMerchantJson } from './donation-alerts-merchandise-merchant.js'
+import { DataObject, mapNullable, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DonationAlertsMerchandiseMerchant } from './donation-alerts-merchandise-merchant.js'
 
 /**
  * Object carrying merchandise's titles in different locales.
  */
 export interface DonationAlertsMerchandiseTitleData extends Partial<Record<DonationAlertsLocaleCode, string>> {
-	en_US: string;
+	en_US: string
 }
 
 /** @internal */
 export interface DonationAlertsMerchandiseData {
-	id: number;
-	merchant: DonationAlertsMerchandiseMerchantData;
-	identifier: string;
-	title: DonationAlertsMerchandiseTitleData;
-	is_active: 0 | 1;
-	is_percentage: 0 | 1;
-	currency: DonationAlertsOutputCurrency;
-	price_user: number;
-	price_service: number;
-	url: string | null;
-	img_url: string | null;
-	end_at: string | null;
+	id: number
+	merchant: DonationAlertsMerchandiseMerchantData
+	identifier: string
+	title: DonationAlertsMerchandiseTitleData
+	is_active: 0 | 1
+	is_percentage: 0 | 1
+	currency: DonationAlertsOutputCurrency
+	price_user: number
+	price_service: number
+	url: string | null
+	img_url: string | null
+	end_at: string | null
 }
 
 /**
  * Represents Donation Alerts merchandise as a plain JavaScript object.
  */
 export interface DonationAlertsMerchandiseJson {
-	id: number;
-	merchant: DonationAlertsMerchandiseMerchantJson;
-	identifier: string;
-	title: DonationAlertsMerchandiseTitleData;
-	isActive: boolean;
-	isPercentage: boolean;
-	currency: DonationAlertsOutputCurrency;
-	priceUser: number;
-	priceService: number;
-	url: string | null;
-	imageUrl: string | null;
-	endDate: Date | null;
+	id: number
+	merchant: DonationAlertsMerchandiseMerchantJson
+	identifier: string
+	title: DonationAlertsMerchandiseTitleData
+	isActive: boolean
+	isPercentage: boolean
+	currency: DonationAlertsOutputCurrency
+	priceUser: number
+	priceService: number
+	url: string | null
+	imageUrl: string | null
+	endDate: Date | null
 }
 
 /**
@@ -71,7 +61,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * Unique merchandise ID on Donation Alerts.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -81,7 +71,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 */
 	@Memoize()
 	public get merchant(): DonationAlertsMerchandiseMerchant {
-		return new DonationAlertsMerchandiseMerchant(this[rawDataSymbol].merchant);
+		return new DonationAlertsMerchandiseMerchant(this[rawDataSymbol].merchant)
 	}
 
 	/**
@@ -93,7 +83,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The merchant's unique merchandise ID as a string.
 	 */
 	public get identifier(): string {
-		return this[rawDataSymbol].identifier;
+		return this[rawDataSymbol].identifier
 	}
 
 	/**
@@ -107,7 +97,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * as values.
 	 */
 	public get title(): DonationAlertsMerchandiseTitleData {
-		return this[rawDataSymbol].title;
+		return this[rawDataSymbol].title
 	}
 
 	/**
@@ -119,7 +109,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns `true` if the merchandise is active; otherwise `false`.
 	 */
 	public get isActive(): boolean {
-		return this[rawDataSymbol].is_active === 1;
+		return this[rawDataSymbol].is_active === 1
 	}
 
 	/**
@@ -132,7 +122,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns `true` if pricing is percentage-based; otherwise `false`.
 	 */
 	public get isPercentage(): boolean {
-		return this[rawDataSymbol].is_percentage === 1;
+		return this[rawDataSymbol].is_percentage === 1
 	}
 
 	/**
@@ -144,7 +134,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The currency code as a string.
 	 */
 	public get currency(): DonationAlertsOutputCurrency {
-		return this[rawDataSymbol].currency;
+		return this[rawDataSymbol].currency
 	}
 
 	/**
@@ -156,7 +146,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The revenue amount as a number.
 	 */
 	public get priceUser(): number {
-		return this[rawDataSymbol].price_user;
+		return this[rawDataSymbol].price_user
 	}
 
 	/**
@@ -168,7 +158,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The revenue amount as a number.
 	 */
 	public get priceService(): number {
-		return this[rawDataSymbol].price_service;
+		return this[rawDataSymbol].price_service
 	}
 
 	/**
@@ -180,7 +170,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The URL as a string, or `null` if not set.
 	 */
 	public get url(): string | null {
-		return this[rawDataSymbol].url;
+		return this[rawDataSymbol].url
 	}
 
 	/**
@@ -192,7 +182,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns The URL to the image as a string, or `null` if not set.
 	 */
 	public get imageUrl(): string | null {
-		return this[rawDataSymbol].img_url;
+		return this[rawDataSymbol].img_url
 	}
 
 	/**
@@ -207,7 +197,7 @@ export class DonationAlertsMerchandise extends DataObject<
 	 * @returns A `Date` object indicating the end date, or `null` if not set.
 	 */
 	public get endDate(): Date | null {
-		return mapNullable(this[rawDataSymbol].end_at, (v: string) => new Date(v));
+		return mapNullable(this[rawDataSymbol].end_at, (v: string) => new Date(v))
 	}
 
 	public override toJSON(): DonationAlertsMerchandiseJson {
@@ -224,6 +214,6 @@ export class DonationAlertsMerchandise extends DataObject<
 			url: this.url,
 			imageUrl: this.imageUrl,
 			endDate: this.endDate,
-		};
+		}
 	}
 }

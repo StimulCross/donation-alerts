@@ -1,7 +1,7 @@
-import { type DonationAlertsCallFetchOptions } from '@donation-alerts/api-call';
-import { type AuthProvider } from '@donation-alerts/auth';
-import { type LoggerOptions } from '@stimulcross/logger';
-import { type RateLimiter } from '@stimulcross/rate-limiter';
+import type { DonationAlertsCallFetchOptions } from '@donation-alerts/api-call'
+import type { AuthProvider } from '@donation-alerts/auth'
+import type { LoggerOptions } from '@stimulcross/logger'
+import type { RateLimiter } from '@stimulcross/rate-limiter'
 
 /**
  * Configuration options for creating an {@link ApiClient}.
@@ -14,17 +14,17 @@ export interface ApiConfig {
 	 * The client uses this provider to authorize requests to the Donation Alerts API.
 	 * For more details, refer to the {@link AuthProvider} documentation.
 	 */
-	authProvider: AuthProvider;
+	authProvider: AuthProvider
 
 	/**
 	 * Custom options to pass to the fetch method used for API requests.
 	 */
-	fetchOptions?: DonationAlertsCallFetchOptions;
+	fetchOptions?: DonationAlertsCallFetchOptions
 
 	/**
 	 * Configuration options for logging within the client.
 	 */
-	loggerOptions?: Partial<LoggerOptions>;
+	loggerOptions?: Partial<LoggerOptions>
 
 	/**
 	 * A rate limiter instance to control the request rate to the API.
@@ -41,5 +41,5 @@ export interface ApiConfig {
 	 * {@link https://github.com/stimulcross/rate-limiter @stimulcross/rate-limiter} package, that are already
 	 * implementing the {@link RateLimiter} interface.
 	 */
-	rateLimiter?: RateLimiter;
+	rateLimiter?: RateLimiter
 }

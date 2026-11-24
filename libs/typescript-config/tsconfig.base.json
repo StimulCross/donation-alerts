@@ -1,18 +1,25 @@
 {
 	"compilerOptions": {
-		"composite": true,
-		"module": "node16",
-		"moduleResolution": "nodenext",
 		"target": "ES2023",
-		"lib": ["ES2023", "DOM", "ESNext.Decorators"],
-		"declaration": true,
-		"declarationMap": true,
-		"sourceMap": true,
-		"forceConsistentCasingInFileNames": true,
-		"noImplicitReturns": true,
+		"lib": [
+			"ES2023",
+			"DOM",
+			"ESNext.Decorators",
+			"ES2024.Promise"
+		],
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
+		"types": [
+			"node"
+		],
 		"strict": true,
+		"strictNullChecks": true,
+		"noImplicitReturns": true,
 		"noUnusedLocals": true,
+		"noEmit": true,
+		"esModuleInterop": true,
+		"forceConsistentCasingInFileNames": true,
 		"isolatedModules": true,
-		"esModuleInterop": true
+		"skipLibCheck": true
 	}
 }

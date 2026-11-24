@@ -1,5 +1,5 @@
-import { type DonationAlertsCallFetchOptions } from '@donation-alerts/api-call';
-import { type RateLimiterRunOptions } from '@stimulcross/rate-limiter';
+import type { DonationAlertsCallFetchOptions } from '@donation-alerts/api-call'
+import type { RateLimiterRunOptions } from '@stimulcross/rate-limiter'
 
 export interface DonationAlertsApiRequestOptions {
 	/**
@@ -8,7 +8,7 @@ export interface DonationAlertsApiRequestOptions {
 	 * @remarks
 	 * `body`, `headers`, and `method` are not allowed to be set here.
 	 */
-	fetchOptions?: DonationAlertsCallFetchOptions;
+	fetchOptions?: DonationAlertsCallFetchOptions
 
 	/**
 	 * The rate limiter options to use for this request.
@@ -16,5 +16,5 @@ export interface DonationAlertsApiRequestOptions {
 	 * Depending on the implementation, some options may not work.
 	 * The default rate limiter supports all options.
 	 */
-	rateLimiterOptions?: RateLimiterRunOptions;
+	rateLimiterOptions?: RateLimiterRunOptions
 }

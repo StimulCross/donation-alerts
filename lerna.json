@@ -1,16 +1,16 @@
 {
-  "packages": [
-    "packages/*"
-  ],
-  "version": "5.0.0-next.0",
-  "npmClient": "pnpm",
-  "command": {
-    "publish": {
-      "npmClient": "npm",
-      "ignoreChanges": [
-        "docs"
-      ]
-    }
-  },
-  "$schema": "node_modules/lerna/schemas/lerna-schema.json"
+	"$schema": "node_modules/lerna/schemas/lerna-schema.json",
+	"packages": [
+		"packages/*"
+	],
+	"version": "5.0.0-next.0",
+	"npmClient": "pnpm",
+	"command": {
+		"publish": {
+			"npmClient": "npm",
+			"ignoreChanges": [
+				"docs"
+			]
+		}
+	}
 }

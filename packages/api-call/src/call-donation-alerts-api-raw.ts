@@ -1,9 +1,6 @@
-import { qsStringify } from '@donation-alerts/common';
-import {
-	type DonationAlertsApiCallOptions,
-	type DonationAlertsCallFetchOptions,
-} from './interfaces/donation-alerts-api-call-options.js';
-import { getDonationAlertsApiUrl } from './utils/det-donation-alerts-api-url.js';
+import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from './interfaces/donation-alerts-api-call-options.js'
+import { qsStringify } from '@donation-alerts/common'
+import { getDonationAlertsApiUrl } from './utils/det-donation-alerts-api-url.js'
 
 /**
  * Makes a raw HTTP call to the Donation Alerts API with the given options and returns the raw {@link Response}
@@ -36,33 +33,33 @@ export async function callDonationAlertsApiRaw(
 	accessToken?: string,
 	fetchOptions: DonationAlertsCallFetchOptions = {},
 ): Promise<Response> {
-	const type = options.type ?? 'api';
-	const url = getDonationAlertsApiUrl(options.url, type);
-	const params = qsStringify(options.query, true);
+	const type = options.type ?? 'api'
+	const url = getDonationAlertsApiUrl(options.url, type)
+	const params = qsStringify(options.query, true)
 
-	const headers = new Headers();
-	headers.append('Accept', 'application/json');
+	const headers = new Headers()
+	headers.append('Accept', 'application/json')
 
-	let body: string | undefined;
+	let body: string | undefined
 
 	if (options.jsonBody) {
-		body = JSON.stringify(options.jsonBody);
-		headers.append('Content-Type', 'application/json');
-	} else if (options.formBody) {
-		body = qsStringify(options.formBody);
-		headers.append('Content-Type', 'application/x-www-form-urlencoded');
+		body = JSON.stringify(options.jsonBody)
+		headers.append('Content-Type', 'application/json')
+	}
+	else if (options.formBody) {
+		body = qsStringify(options.formBody)
+		headers.append('Content-Type', 'application/x-www-form-urlencoded')
 	}
 
-	if (accessToken) {
-		headers.append('Authorization', `Bearer ${accessToken}`);
-	}
+	if (accessToken)
+		headers.append('Authorization', `Bearer ${accessToken}`)
 
 	const requestOptions: RequestInit = {
 		...fetchOptions,
 		method: options.method ?? 'GET',
 		headers,
 		body,
-	};
+	}
 
-	return await fetch(`${url}${params}`, requestOptions);
+	return await fetch(`${url}${params}`, requestOptions)
 }

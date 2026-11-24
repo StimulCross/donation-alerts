@@ -11,5 +11,5 @@ export interface DonationAlertsApiPagination {
 	 * @remarks
 	 * If this parameter is omitted, the API will default to the first page.
 	 */
-	page?: number;
+	page?: number
 }

@@ -1,51 +1,46 @@
-// eslint-disable-next-line @typescript-eslint/no-shadow
-import { WebSocket } from '@d-fischer/isomorphic-ws';
-import { EventEmitter } from '@d-fischer/typed-event-emitter';
-import { type ApiClient } from '@donation-alerts/api';
+import type { ApiClient } from '@donation-alerts/api'
+import type { CentrifugoChannel, UserIdResolvable } from '@donation-alerts/common'
+import type { Logger, LoggerOptions } from '@stimulcross/logger'
+import type { JoinLeaveContext, PublicationContext, SubscribeErrorContext, SubscribePrivateContext, SubscribePrivateResponse, SubscribeSuccessContext, Subscription, SubscriptionEvents, UnsubscribeContext } from 'centrifuge'
+import type { DonationAlertsDonationEventData } from './events/donations/donation-alerts-donation-event.js'
+import type { DonationAlertsGoalUpdateEventData } from './events/goals/donation-alerts-goal-update-event.js'
+import type { DonationAlertsPollUpdateEventData } from './events/polls/donation-alerts-poll-update-event.js'
+import { WebSocket } from '@d-fischer/isomorphic-ws'
+import { EventEmitter } from '@d-fischer/typed-event-emitter'
 import {
-	type CentrifugoChannel,
+
 	extractUserId,
 	ReadDocumentation,
-	type UserIdResolvable,
-} from '@donation-alerts/common';
-import { createLogger, type Logger, type LoggerOptions } from '@stimulcross/logger';
-import Centrifuge, {
-	type JoinLeaveContext,
-	type PublicationContext,
-	type SubscribeErrorContext,
-	type SubscribePrivateContext,
-	type SubscribePrivateResponse,
-	type SubscribeSuccessContext,
-	type Subscription,
-	type SubscriptionEvents,
-	type UnsubscribeContext,
-} from 'centrifuge';
+
+} from '@donation-alerts/common'
+import { createLogger } from '@stimulcross/logger'
+import Centrifuge from 'centrifuge'
+import { EventsListener } from './events-listener.js'
 import {
 	DonationAlertsDonationEvent,
-	type DonationAlertsDonationEventData,
-} from './events/donations/donation-alerts-donation-event.js';
+
+} from './events/donations/donation-alerts-donation-event.js'
 import {
 	DonationAlertsGoalUpdateEvent,
-	type DonationAlertsGoalUpdateEventData,
-} from './events/goals/donation-alerts-goal-update-event.js';
+
+} from './events/goals/donation-alerts-goal-update-event.js'
 import {
 	DonationAlertsPollUpdateEvent,
-	type DonationAlertsPollUpdateEventData,
-} from './events/polls/donation-alerts-poll-update-event.js';
-import { EventsListener } from './events-listener.js';
-import { transformChannel } from './utils/transform-channel.js';
+
+} from './events/polls/donation-alerts-poll-update-event.js'
+import { transformChannel } from './utils/transform-channel.js'
 
 /** @internal */
 interface ConnectContext {
-	client: string;
-	transport: string;
-	latency: number;
+	client: string
+	transport: string
+	latency: number
 }
 
 /** @internal */
 interface DisconnectContext {
-	reason: string;
-	reconnect: boolean;
+	reason: string
+	reconnect: boolean
 }
 
 /**
@@ -56,9 +51,9 @@ interface DisconnectContext {
  * Includes user identification, an API client for server interaction, and optional logger options.
  */
 export interface UserEventsClientConfig {
-	user: UserIdResolvable;
-	apiClient: ApiClient;
-	loggerOptions?: Partial<LoggerOptions>;
+	user: UserIdResolvable
+	apiClient: ApiClient
+	loggerOptions?: Partial<LoggerOptions>
 }
 
 /**
@@ -73,44 +68,45 @@ export interface UserEventsClientConfig {
  */
 @ReadDocumentation('events')
 export class UserEventsClient extends EventEmitter {
-	private readonly _logger: Logger;
-	private readonly _userId: number;
-	private readonly _apiClient: ApiClient;
-	private readonly _listeners: Map<string, EventsListener> = new Map();
-	private readonly _centrifuge: Centrifuge;
-	private _client: string | null = null;
+	private readonly _logger: Logger
+	private readonly _userId: number
+	private readonly _apiClient: ApiClient
+	private readonly _listeners: Map<string, EventsListener> = new Map()
+	private readonly _centrifuge: Centrifuge
+	private _client: string | null = null
 
 	private readonly _subscriptionListeners: SubscriptionEvents = {
 		subscribe: (ctx: SubscribeSuccessContext) => {
-			this._logger.debug(`[USER:${this._userId}] [SUBSCRIBE]`, ctx);
+			this._logger.debug(`[USER:${this._userId}] [SUBSCRIBE]`, ctx)
+
 			this._logger.info(
 				`[USER:${this._userId}] ${ctx.isResubscribe ? 'Resubscribed' : 'Subscribed'} to ${ctx.channel}`,
-			);
+			)
 		},
 		error: (ctx: SubscribeErrorContext) => {
-			this._logger.debug(`[USER:${this._userId}] [SUBSCRIBE ERROR]`, ctx);
+			this._logger.debug(`[USER:${this._userId}] [SUBSCRIBE ERROR]`, ctx)
 		},
 		unsubscribe: (ctx: UnsubscribeContext) => {
-			this._logger.debug(`[UNSUBSCRIBE] [USER:${this._userId}]`, ctx);
-			this._logger.info(`[USER:${this._userId}] Unsubscribed from ${ctx.channel}`);
+			this._logger.debug(`[UNSUBSCRIBE] [USER:${this._userId}]`, ctx)
+			this._logger.info(`[USER:${this._userId}] Unsubscribed from ${ctx.channel}`)
 		},
 		join: (ctx: JoinLeaveContext) => {
-			this._logger.debug(`[USER:${this._userId}] [JOIN]`, ctx);
+			this._logger.debug(`[USER:${this._userId}] [JOIN]`, ctx)
 		},
 		leave: (ctx: JoinLeaveContext) => {
-			this._logger.debug(`[USER:${this._userId}] [LEAVE]`, ctx);
+			this._logger.debug(`[USER:${this._userId}] [LEAVE]`, ctx)
 		},
-	};
+	}
 
 	/**
 	 * Fires when the client establishes a connection with Centrifugo server.
 	 */
-	public readonly onConnect = this.registerEvent();
+	public readonly onConnect = this.registerEvent()
 
 	/**
 	 * Fires when the client disconnects from the Centrifugo server.
 	 */
-	public readonly onDisconnect = this.registerEvent<[reason: string, reconnect: boolean]>();
+	public readonly onDisconnect = this.registerEvent<[reason: string, reconnect: boolean]>()
 
 	/**
 	 * Initializes a client for listening to various Donation Alerts events.
@@ -123,11 +119,11 @@ export class UserEventsClient extends EventEmitter {
 	 *
 	 */
 	constructor(config: UserEventsClientConfig) {
-		super();
+		super()
 
-		this._logger = createLogger({ context: 'da:events', ...config.loggerOptions });
-		this._userId = extractUserId(config.user);
-		this._apiClient = config.apiClient;
+		this._logger = createLogger({ context: 'da:events', ...config.loggerOptions })
+		this._userId = extractUserId(config.user)
+		this._apiClient = config.apiClient
 
 		this._centrifuge = new Centrifuge('wss://centrifugo.donationalerts.com/connection/websocket', {
 			websocket: WebSocket,
@@ -159,30 +155,30 @@ export class UserEventsClient extends EventEmitter {
 							data: {
 								channels: channels.map(channel => ({ channel: channel.channel, token: channel.token })),
 							},
-						});
+						})
 					})
-					.catch(e => this._logger.error(e));
+					.catch(err => this._logger.error(err))
 			},
-		});
+		})
 
 		this._centrifuge.on('connect', (ctx: ConnectContext) => {
-			this._client = ctx.client;
-			this._logger.debug(`[USER:${this._userId}] [CONNECT]`, ctx);
-			this._logger.info(`[USER:${this._userId}] Connection established to Centrifugo server`);
-			this.emit(this.onConnect);
-		});
+			this._client = ctx.client
+			this._logger.debug(`[USER:${this._userId}] [CONNECT]`, ctx)
+			this._logger.info(`[USER:${this._userId}] Connection established to Centrifugo server`)
+			this.emit(this.onConnect)
+		})
 
 		this._centrifuge.on('disconnect', (ctx: DisconnectContext) => {
-			this._logger.debug(`[USER:${this._userId}] [DISCONNECT]`, ctx);
-			this.emit(this.onDisconnect, ctx.reason, ctx.reconnect);
-		});
+			this._logger.debug(`[USER:${this._userId}] [DISCONNECT]`, ctx)
+			this.emit(this.onDisconnect, ctx.reason, ctx.reconnect)
+		})
 	}
 
 	/**
 	 * Unique identifier of the user associated with this client.
 	 */
 	public get userId(): number {
-		return this._userId;
+		return this._userId
 	}
 
 	/**
@@ -191,7 +187,7 @@ export class UserEventsClient extends EventEmitter {
 	 * Returns `null` if the client is not connected.
 	 */
 	public get clientId(): string | null {
-		return this._client;
+		return this._client
 	}
 
 	/**
@@ -200,7 +196,7 @@ export class UserEventsClient extends EventEmitter {
 	 * @returns `true` if the client is connected; otherwise `false`.
 	 */
 	public get isConnected(): boolean {
-		return this._centrifuge.isConnected();
+		return this._centrifuge.isConnected()
 	}
 
 	/**
@@ -212,15 +208,16 @@ export class UserEventsClient extends EventEmitter {
 	public async connect(restoreExistingListeners: boolean = true): Promise<void> {
 		for (const [, listener] of this._listeners) {
 			if (restoreExistingListeners) {
-				this._logger.info(`[USER:${this._userId}] Restoring previously registered listeners...`);
-				listener._subscription.subscribe();
-			} else {
-				this._logger.info(`[USER:${this._userId}] Removing previously registered listeners...`);
-				await listener.remove();
+				this._logger.info(`[USER:${this._userId}] Restoring previously registered listeners...`)
+				listener._subscription.subscribe()
+			}
+			else {
+				this._logger.info(`[USER:${this._userId}] Removing previously registered listeners...`)
+				await listener.remove()
 			}
 		}
 
-		await this._connect();
+		await this._connect()
 	}
 
 	/**
@@ -232,14 +229,13 @@ export class UserEventsClient extends EventEmitter {
 	 */
 	public async disconnect(removeListeners: boolean = false): Promise<void> {
 		if (removeListeners) {
-			this._logger.info(`[USER:${this._userId}] Removing listeners...`);
+			this._logger.info(`[USER:${this._userId}] Removing listeners...`)
 
-			for (const [, listener] of this._listeners) {
-				await this.removeEventsListener(listener);
-			}
+			for (const [, listener] of this._listeners)
+				await this.removeEventsListener(listener)
 		}
 
-		await this._disconnect();
+		await this._disconnect()
 	}
 
 	/**
@@ -250,8 +246,8 @@ export class UserEventsClient extends EventEmitter {
 	 *                        Defaults to `false`.
 	 */
 	public async reconnect(removeListeners: boolean = false): Promise<void> {
-		await this.disconnect(removeListeners);
-		await this.connect(!removeListeners);
+		await this.disconnect(removeListeners)
+		await this.connect(!removeListeners)
 	}
 
 	/**
@@ -266,7 +262,7 @@ export class UserEventsClient extends EventEmitter {
 			'$alerts:donation',
 			DonationAlertsDonationEvent,
 			callback,
-		);
+		)
 	}
 
 	/**
@@ -281,7 +277,7 @@ export class UserEventsClient extends EventEmitter {
 			'$goals:goal',
 			DonationAlertsGoalUpdateEvent,
 			callback,
-		);
+		)
 	}
 
 	/**
@@ -296,7 +292,7 @@ export class UserEventsClient extends EventEmitter {
 			'$polls:poll',
 			DonationAlertsPollUpdateEvent,
 			callback,
-		);
+		)
 	}
 
 	/**
@@ -309,14 +305,13 @@ export class UserEventsClient extends EventEmitter {
 	 */
 	public async removeEventsListener(listener: EventsListener): Promise<void> {
 		if (this._listeners.has(listener.channelName)) {
-			const existingListener = this._listeners.get(listener.channelName)!;
-			this._unsubscribe(existingListener._subscription);
+			const existingListener = this._listeners.get(listener.channelName)!
+			this._unsubscribe(existingListener._subscription)
 
-			this._listeners.delete(listener.channelName);
+			this._listeners.delete(listener.channelName)
 
-			if (this._listeners.size === 0) {
-				await this._disconnect();
-			}
+			if (this._listeners.size === 0)
+				await this._disconnect()
 		}
 	}
 
@@ -328,28 +323,30 @@ export class UserEventsClient extends EventEmitter {
 					priority: 5,
 					shouldForceEnqueue: true,
 				},
-			});
+			})
 
 			return await new Promise<void>((resolve, reject) => {
 				try {
-					this._centrifuge.setToken(token);
+					this._centrifuge.setToken(token)
 
 					const rejectTimer = setTimeout(
 						() => reject(new Error(`[USER:${this._userId}] Could not connect to Centrifugo server`)),
 						10_000,
-					);
+					)
 
 					this._centrifuge.once('connect', (ctx: ConnectContext) => {
-						clearTimeout(rejectTimer);
-						this._client = ctx.client;
-						return resolve();
-					});
+						clearTimeout(rejectTimer)
+						this._client = ctx.client
 
-					this._centrifuge.connect();
-				} catch (e) {
-					return reject(e);
+						return resolve()
+					})
+
+					this._centrifuge.connect()
 				}
-			});
+				catch (err) {
+					return reject(err)
+				}
+			})
 		}
 	}
 
@@ -357,29 +354,33 @@ export class UserEventsClient extends EventEmitter {
 		return await new Promise<void>((resolve, reject) => {
 			if (this.isConnected) {
 				try {
-					this._logger.debug(`[USER:${this._userId}] Disconnecting...`);
+					this._logger.debug(`[USER:${this._userId}] Disconnecting...`)
 
 					const rejectTimer = setTimeout(() => {
 						this._logger.warn(
 							`[USER:${this._userId}] Disconnect timeout. But the connection should be already closed anyway.`,
-						);
-						resolve();
-					}, 10_000);
+						)
+
+						resolve()
+					}, 10_000)
 
 					this._centrifuge.once('disconnect', () => {
-						clearTimeout(rejectTimer);
-						this._client = null;
-						return resolve();
-					});
+						clearTimeout(rejectTimer)
+						this._client = null
 
-					this._centrifuge.disconnect();
-				} catch (e) {
-					return reject(e);
+						return resolve()
+					})
+
+					this._centrifuge.disconnect()
 				}
-			} else {
-				return resolve();
+				catch (err) {
+					return reject(err)
+				}
 			}
-		});
+			else {
+				return resolve()
+			}
+		})
 	}
 
 	private async _createListener<D, T>(
@@ -387,32 +388,33 @@ export class UserEventsClient extends EventEmitter {
 		evt: new (data: D) => T,
 		callback: (event: T) => void,
 	): Promise<EventsListener> {
-		await this._connect();
+		await this._connect()
 
-		const subscription = this._subscribe(transformChannel(channel, this._userId));
+		const subscription = this._subscribe(transformChannel(channel, this._userId))
 
 		subscription.on('publish', (ctx: PublicationContext) => {
-			this._logger.debug(`[USER:${this._userId}] [PUBLISH] (${channel as string}_${this._userId})`, ctx);
+			this._logger.debug(`[USER:${this._userId}] [PUBLISH] (${channel as string}_${this._userId})`, ctx)
 
 			try {
-				return callback(new evt(ctx.data));
-			} catch (e) {
-				this._logger.error(e);
+				return callback(new evt(ctx.data as D))
 			}
-		});
+			catch (err) {
+				this._logger.error(err)
+			}
+		})
 
-		const listener = new EventsListener(channel, this._userId, subscription, this);
-		this._listeners.set(channel, listener);
+		const listener = new EventsListener(channel, this._userId, subscription, this)
+		this._listeners.set(channel, listener)
 
-		return listener;
+		return listener
 	}
 
 	private _subscribe(channel: string): Subscription {
-		return this._centrifuge.subscribe(channel, this._subscriptionListeners);
+		return this._centrifuge.subscribe(channel, this._subscriptionListeners)
 	}
 
 	private _unsubscribe(subscription: Subscription): void {
-		subscription.unsubscribe();
-		subscription.removeAllListeners();
+		subscription.unsubscribe()
+		subscription.removeAllListeners()
 	}
 }

@@ -1,23 +1,29 @@
 {
+	"extends": "@donation-alerts/typescript-config/tsconfig.base.json",
 	"compilerOptions": {
-		"experimentalDecorators": true
+		"lib": [
+			"ES2023"
+		],
+		"allowJs": true,
+		"checkJs": false
 	},
-	"references": [
-		{
-			"path": "./packages/events"
-		},
-		{
-			"path": "./packages/api"
-		},
-		{
-			"path": "./packages/auth"
-		},
-		{
-			"path": "./packages/api-call"
-		},
-		{
-			"path": "./packages/common"
-		}
+	"include": [
+		"*.ts",
+		"*.mts",
+		"*.cts",
+		"*.js",
+		"*.mjs",
+		"*.cjs",
+		"scripts",
+		"playground"
 	],
-	"files": []
+	"exclude": [
+		"node_modules",
+		"packages",
+		"libs",
+		"docs",
+		"generatedDocs",
+		"coverage",
+		"playground"
+	]
 }

@@ -1,37 +1,37 @@
-import { DataObject, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import type { DonationAlertsPollOptionData, DonationAlertsPollOptionJson } from './donation-alerts-poll-option.js'
+import { DataObject, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 import {
 	DonationAlertsPollOption,
-	type DonationAlertsPollOptionData,
-	type DonationAlertsPollOptionJson,
-} from './donation-alerts-poll-option.js';
+
+} from './donation-alerts-poll-option.js'
 
 /**
  * The type of poll, which determines the way the winner is calculated:
  * - `count`: The winner is the option with the most number of donations.
  * - `sum`: The winner is the option with the highest total sum of donations.
  */
-export type DonationAlertsPollType = 'count' | 'sum';
+export type DonationAlertsPollType = 'count' | 'sum'
 
 /** @internal */
 export interface DonationAlertsPollUpdateEventData {
-	id: number;
-	is_active: 0 | 1;
-	title: string;
-	allow_user_options: 0 | 1;
-	type: DonationAlertsPollType;
-	options: DonationAlertsPollOptionData[];
+	id: number
+	is_active: 0 | 1
+	title: string
+	allow_user_options: 0 | 1
+	type: DonationAlertsPollType
+	options: DonationAlertsPollOptionData[]
 }
 
 /**
  * Represents an updated poll object from Donation Alerts as a plain JavaScript object.
  */
 export interface DonationAlertsPollUpdateEventJson {
-	id: number;
-	isActive: boolean;
-	title: string;
-	allowUserOptions: boolean;
-	type: DonationAlertsPollType;
-	options: DonationAlertsPollOptionJson[];
+	id: number
+	isActive: boolean
+	title: string
+	allowUserOptions: boolean
+	type: DonationAlertsPollType
+	options: DonationAlertsPollOptionJson[]
 }
 
 /**
@@ -50,7 +50,7 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 	 * The unique identifier of the poll.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -59,14 +59,14 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 	 * @returns `true` if the poll is active, otherwise `false`.
 	 */
 	public get isActive(): boolean {
-		return this[rawDataSymbol].is_active === 1;
+		return this[rawDataSymbol].is_active === 1
 	}
 
 	/**
 	 * The title of the poll.
 	 */
 	public get title(): string {
-		return this[rawDataSymbol].title;
+		return this[rawDataSymbol].title
 	}
 
 	/**
@@ -75,7 +75,7 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 	 * @returns `true` if custom options are allowed, otherwise `false`.
 	 */
 	public get allowUserOptions(): boolean {
-		return this[rawDataSymbol].allow_user_options === 1;
+		return this[rawDataSymbol].allow_user_options === 1
 	}
 
 	/**
@@ -86,7 +86,7 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 	 * - `sum`: The option with the highest total donation sum wins.
 	 */
 	public get type(): DonationAlertsPollType {
-		return this[rawDataSymbol].type;
+		return this[rawDataSymbol].type
 	}
 
 	/**
@@ -97,7 +97,7 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 	 */
 	@Memoize()
 	public get options(): DonationAlertsPollOption[] {
-		return this[rawDataSymbol].options.map(option => new DonationAlertsPollOption(option));
+		return this[rawDataSymbol].options.map(option => new DonationAlertsPollOption(option))
 	}
 
 	public override toJSON(): DonationAlertsPollUpdateEventJson {
@@ -108,6 +108,6 @@ export class DonationAlertsPollUpdateEvent extends DataObject<
 			allowUserOptions: this.allowUserOptions,
 			type: this.type,
 			options: this.options.map(option => option.toJSON()),
-		};
+		}
 	}
 }

@@ -1,4 +1,4 @@
-import { CustomError } from '@donation-alerts/common';
+import { CustomError } from '@donation-alerts/common'
 
 /**
  * An error indicating that a managed user is not registered in the authentication provider.
@@ -9,13 +9,13 @@ export class UnregisteredUserError extends CustomError {
 		private readonly _userId: number,
 		message: string,
 	) {
-		super(message);
+		super(message)
 	}
 
 	/**
 	 * The ID of the unregistered user.
 	 */
 	public get userId(): number {
-		return this._userId;
+		return this._userId
 	}
 }

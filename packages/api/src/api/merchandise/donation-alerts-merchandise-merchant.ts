@@ -1,17 +1,17 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsMerchandiseMerchantData {
-	identifier: string;
-	name: string;
+	identifier: string
+	name: string
 }
 
 /**
  * Represents merchant information as a plain JavaScriptObject.
  */
 export interface DonationAlertsMerchandiseMerchantJson {
-	identifier: string;
-	name: string;
+	identifier: string
+	name: string
 }
 
 /**
@@ -35,7 +35,7 @@ export class DonationAlertsMerchandiseMerchant extends DataObject<
 	 * @returns The merchant's unique identifier as a string.
 	 */
 	public get identifier(): string {
-		return this[rawDataSymbol].identifier;
+		return this[rawDataSymbol].identifier
 	}
 
 	/**
@@ -47,13 +47,13 @@ export class DonationAlertsMerchandiseMerchant extends DataObject<
 	 * @returns The merchant's name as a string.
 	 */
 	public get name(): string {
-		return this[rawDataSymbol].name;
+		return this[rawDataSymbol].name
 	}
 
 	public override toJSON(): DonationAlertsMerchandiseMerchantJson {
 		return {
 			identifier: this.identifier,
 			name: this.name,
-		};
+		}
 	}
 }

@@ -97,15 +97,15 @@ If you no longer require a listener, you can remove it in one of two ways.
 
 - Using the `EventsListener` instance:
 
-    ```ts
-    await donationsListener.remove();
-    ```
+  ```ts
+  await donationsListener.remove();
+  ```
 
 - Using the `removeEventsListener` method of the `UserEventsClient`:
 
-    ```ts
-    await userEventsClient.removeEventsListener(donationsListener);
-    ```
+  ```ts
+  await userEventsClient.removeEventsListener(donationsListener);
+  ```
 
 > [!IMPORTANT]
 > The user being listened to **must be added** to the [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html) provided to the [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html), and their access token must include the necessary scopes for subscribing to private channels.
@@ -118,43 +118,43 @@ You can also manually manage the connection state by using [connect](https://sti
 
 - **[disconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#disconnect)** - Closes the connection to the server. After calling `disconnect`, the client will **not attempt to reconnect automatically**.
 
-    The method accepts an optional `removeListeners` argument (boolean).
+  The method accepts an optional `removeListeners` argument (boolean).
 
-    If `removeListeners` is set to `true`, all event listeners will be permanently removed.
-    If omitted or set to `false` (default), the client retains the listeners and is able to restore them during the next connection attempt.
+  If `removeListeners` is set to `true`, all event listeners will be permanently removed.
+  If omitted or set to `false` (default), the client retains the listeners and is able to restore them during the next connection attempt.
 
-    ```ts
-    // Disconnect and remove all listeners.
-    await userEventsClient.disconnect(true);
-    ```
+  ```ts
+  // Disconnect and remove all listeners.
+  await userEventsClient.disconnect(true);
+  ```
 
 - **[connect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#connect)** - Establishes a connection to the Donation Alerts Centrifugo server. If listeners were retained during a previous disconnection, this method can restore them automatically.
 
-    The method accepts an optional `restoreExistingListeners` argument (boolean).
-    When `restoreExistingListeners` is `true` (default), previously stored listeners are restored automatically.
-    Pass `false` to skip restoring listeners.
+  The method accepts an optional `restoreExistingListeners` argument (boolean).
+  When `restoreExistingListeners` is `true` (default), previously stored listeners are restored automatically.
+  Pass `false` to skip restoring listeners.
 
-    ```ts
-    // Reconnect and restore all listeners.
-    await userEventsClient.connect(true);
-    ```
+  ```ts
+  // Reconnect and restore all listeners.
+  await userEventsClient.connect(true);
+  ```
 
 - **[reconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#reconnect)** - This method performs both `disconnect` and `connect` operations in sequence.
 
-    The method accepts an optional `removeListeners` argument (boolean):
-    When `removeListeners` is `false` (default), the client restores all listeners after reconnection.
-    If `true`, all listeners are removed during the disconnection step.
+  The method accepts an optional `removeListeners` argument (boolean):
+  When `removeListeners` is `false` (default), the client restores all listeners after reconnection.
+  If `true`, all listeners are removed during the disconnection step.
 
-    The client uses a **persistent connection** and automatically handles unplanned disconnections (e.g., network issues). Reconnection attempts follow an **exponential backoff strategy**:
-    The first reconnection attempt happens immediately.
-    The maximum interval between attempts is capped at 30 seconds.
+  The client uses a **persistent connection** and automatically handles unplanned disconnections (e.g., network issues). Reconnection attempts follow an **exponential backoff strategy**:
+  The first reconnection attempt happens immediately.
+  The maximum interval between attempts is capped at 30 seconds.
 
-    ```ts
-    // Reconnect and restore listeners.
-    await userEventsClient.reconnect();
-    // Reconnect and remove all listeners.
-    await userEventsClient.reconnect(true);
-    ```
+  ```ts
+  // Reconnect and restore listeners.
+  await userEventsClient.reconnect();
+  // Reconnect and remove all listeners.
+  await userEventsClient.reconnect(true);
+  ```
 
 ---
 
@@ -164,22 +164,22 @@ You can monitor the connection status by subscribing to [onConnect](https://stim
 
 - **onConnect**: Triggered whenever a connection to the server is established.
 
-    ```ts
-    userEventsClient.onConnect(() => {
-    	console.log('Connection established!');
-    });
-    ```
+  ```ts
+  userEventsClient.onConnect(() => {
+    console.log('Connection established!');
+  });
+  ```
 
 - **onDisconnect**: Triggered whenever the client disconnects from the server. The callback provides two arguments:
-    - `reason`: A string describing the reason for the disconnection.
-    - `reconnect`: A boolean indicating whether the client will attempt to reconnect automatically.
+  - `reason`: A string describing the reason for the disconnection.
+  - `reconnect`: A boolean indicating whether the client will attempt to reconnect automatically.
 
-    ```ts
-    userEventsClient.onDisconnect((reason: string, reconnect: boolean) => {
-    	console.log(`Disconnected: ${reason}`);
-    	console.log(`Will attempt to reconnect: ${reconnect}`);
-    });
-    ```
+  ```ts
+  userEventsClient.onDisconnect((reason: string, reconnect: boolean) => {
+    console.log(`Disconnected: ${reason}`);
+    console.log(`Will attempt to reconnect: ${reconnect}`);
+  });
+  ```
 
 These callbacks allow fine-grained control over the connection state. Use them as needed to handle both planned and unexpected disconnection events.
 
@@ -206,37 +206,37 @@ Once you have an `EventsClient` instance, you must add users to it in order to s
 
 - **[addUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#addUser)** - Registers a user in the `EventsClient`. If the user is already registered, an error will be thrown.
 
-    ```ts
-    import { UserEventsClient } from '@donation-alerts/events';
+  ```ts
+  import { UserEventsClient } from '@donation-alerts/events';
 
-    const userId = 123456789;
-    const userEventsClient = eventsClient.addUser(userId);
-    ```
+  const userId = 123456789;
+  const userEventsClient = eventsClient.addUser(userId);
+  ```
 
-    Returns a [UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html) instance for the user.
+  Returns a [UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html) instance for the user.
 
 - **[hasUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#hasUser)** - Checks whether a specific user is already added to the client.
 
-    ```ts
-    const userId = 123456789;
-    const hasUser = eventsClient.hasUser(userId);
-    ```
+  ```ts
+  const userId = 123456789;
+  const hasUser = eventsClient.hasUser(userId);
+  ```
 
-    Returns `boolean`.
+  Returns `boolean`.
 
 - **[removeUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#removeUser)** - Unsubscribes the client from this user's channels and closes the connection before removing the user from the client. This method does nothing if the user is not registered.
 
-    ```ts
-    const userId = 123456789;
-    eventsClient.removeUser(userId);
-    ```
+  ```ts
+  const userId = 123456789;
+  eventsClient.removeUser(userId);
+  ```
 
 - **[getUserClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#getUserClient)** - Retrieves the [UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html) instance for a specific user.
 
-    ```ts
-    const userId = 123456789;
-    const userEventsClient = eventsClient.getUserClient(userId);
-    ```
+  ```ts
+  const userId = 123456789;
+  const userEventsClient = eventsClient.getUserClient(userId);
+  ```
 
 ---
 

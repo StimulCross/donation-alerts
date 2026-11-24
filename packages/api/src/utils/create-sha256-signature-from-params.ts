@@ -1,5 +1,5 @@
-import { sha256 } from 'cross-sha256';
-import { flattenValues } from './flatten-values.js';
+import { sha256 } from 'cross-sha256'
+import { flattenValues } from './flatten-values.js'
 
 /** @internal */
 export function createSha256SignatureFromParams(params: Record<PropertyKey, unknown>, secret: string): string {
@@ -7,7 +7,7 @@ export function createSha256SignatureFromParams(params: Record<PropertyKey, unkn
 		.filter(v => v !== undefined)
 		.map(String)
 		.toSorted()
-		.join('');
+		.join('')
 
-	return new sha256().update(sortedValuesString + secret).digest('hex');
+	return new sha256().update(sortedValuesString + secret).digest('hex')
 }

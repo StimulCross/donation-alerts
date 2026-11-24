@@ -7,7 +7,7 @@
  * - `auth`: The request will use the `https://www.donationalerts.com/oauth` base URL, combining it with the `url`.
  * - `custom`: The request will not modify or override the `url` property. The `url` must be a fully-formed valid URL.
  */
-export type DonationAlertsCallType = 'api' | 'auth' | 'custom';
+export type DonationAlertsCallType = 'api' | 'auth' | 'custom'
 
 /**
  * Options for configuring a single Donation Alerts API call.
@@ -40,7 +40,7 @@ export interface DonationAlertsApiCallOptions {
 	 * };
 	 * ```
 	 */
-	url: string;
+	url: string
 
 	/**
 	 * The type of API call to make: `api`, `auth`, or `custom`.
@@ -52,14 +52,14 @@ export interface DonationAlertsApiCallOptions {
 	 *
 	 * @defaultValue `api`
 	 */
-	type?: DonationAlertsCallType;
+	type?: DonationAlertsCallType
 
 	/**
 	 * The HTTP method to use for the API call.
 	 *
 	 * @defaultValue `GET`
 	 */
-	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 	/**
 	 * The query parameters to include with the API call.
@@ -68,7 +68,7 @@ export interface DonationAlertsApiCallOptions {
 	 * This should be supplied as a key-value object, where values can be strings, numbers, arrays,
 	 * or `null/undefined`.
 	 */
-	query?: Record<string, string | string[] | number | number[] | undefined | null>;
+	query?: Record<string, string | string[] | number | number[] | undefined | null>
 
 	/**
 	 * The JSON body to send with the API call.
@@ -77,7 +77,7 @@ export interface DonationAlertsApiCallOptions {
 	 * This is only used when the HTTP method allows a body (e.g., `POST`, `PUT`).
 	 * The body will be serialized into JSON before being sent.
 	 */
-	jsonBody?: object;
+	jsonBody?: object
 
 	/**
 	 * The form URL encoded body to send with the API call.
@@ -86,7 +86,7 @@ export interface DonationAlertsApiCallOptions {
 	 * This is similar to `jsonBody`, but the body is URL-encoded instead of JSON. It's used
 	 * for `application/x-www-form-urlencoded` content type.
 	 */
-	formBody?: object;
+	formBody?: object
 
 	/**
 	 * The OAuth scope required for this request.
@@ -95,14 +95,14 @@ export interface DonationAlertsApiCallOptions {
 	 * The specified scope determines whether the request has sufficient authorization to access the
 	 * requested resource.
 	 */
-	scope?: string;
+	scope?: string
 
 	/**
 	 * Indicates whether OAuth credentials should be generated and appended to the request.
 	 *
 	 * @defaultValue `true`
 	 */
-	auth?: boolean;
+	auth?: boolean
 }
 
 /**
@@ -112,4 +112,4 @@ export interface DonationAlertsApiCallOptions {
  * These options extend the native `RequestInit` type, excluding `headers`, `method`, and `body` as
  * those are managed separately by `DonationAlertsApiCallOptions`.
  */
-export type DonationAlertsCallFetchOptions = Omit<RequestInit, 'headers' | 'method' | 'body' | 'window'>;
+export type DonationAlertsCallFetchOptions = Omit<RequestInit, 'headers' | 'method' | 'body' | 'window'>

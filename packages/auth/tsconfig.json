@@ -1,13 +1,15 @@
 {
 	"extends": "@donation-alerts/typescript-config/tsconfig.base.json",
-	"compilerOptions": {
-		"rootDir": "src",
-		"outDir": "lib",
-		"paths": {
-			"@donation-alerts/common": ["../common/src"],
-			"@donation-alerts/api-call": ["../api-call/src"]
-		}
-	},
-	"include": ["src"],
-	"exclude": ["node_modules", "lib"]
+	"include": [
+		"src",
+		"tests",
+		"*.ts",
+		"*.mts",
+		"*.cts"
+	],
+	"exclude": [
+		"node_modules",
+		"lib",
+		"coverage"
+	]
 }

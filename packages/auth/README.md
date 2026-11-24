@@ -68,26 +68,26 @@ The `StaticAuthProvider` offers several methods to manage users:
 
 - **hasUser:** Checks if a user is registered.
 
-    ```ts
-    const exists = authProvider.hasUser(123456789);
-    // returns a boolean
-    ```
+  ```ts
+  const exists = authProvider.hasUser(123456789);
+  // returns a boolean
+  ```
 
 - **addUser:** Registers a user with their authentication data.
 
-    ```ts
-    authProvider.addUser(123456789, '<ACCESS_TOKEN>', [
-    	'oauth-user-show',
-    	'oauth-donation-index',
-    	'oauth-custom_alert-store',
-    ]);
-    ```
+  ```ts
+  authProvider.addUser(123456789, '<ACCESS_TOKEN>', [
+    'oauth-user-show',
+    'oauth-donation-index',
+    'oauth-custom_alert-store',
+  ]);
+  ```
 
 - **removeUser:** Unregisters a user.
 
-    ```ts
-    authProvider.removeUser(123456789);
-    ```
+  ```ts
+  authProvider.removeUser(123456789);
+  ```
 
 #### Retrieving Access Tokens
 
@@ -142,103 +142,103 @@ const authProvider = new RefreshingAuthProvider({
 
 - **hasUser:** Checks whether a user is already added to the provider.
 
-    ```ts
-    const hasUser = await authProvider.hasUser(123456789);
-    ```
+  ```ts
+  const hasUser = await authProvider.hasUser(123456789);
+  ```
 
-    Returns a `boolean`.
+  Returns a `boolean`.
 
 - **addUser:** Registers a user with their token data:
 
-    ```ts
-    const userId = 123456789;
-    await authProvider.addUser(userId, {
-    	accessToken: '<ACCESS_TOKEN>',
-    	refreshToken: '<REFRESH_TOKEN>',
-    	expiresIn: 0,
-    	obtainmentTimestamp: 0,
-    	scopes: ['oauth-user-show', 'oauth-donation-index', 'oauth-custom_alert-store'],
-    });
-    ```
+  ```ts
+  const userId = 123456789;
+  await authProvider.addUser(userId, {
+    accessToken: '<ACCESS_TOKEN>',
+    refreshToken: '<REFRESH_TOKEN>',
+    expiresIn: 0,
+    obtainmentTimestamp: 0,
+    scopes: ['oauth-user-show', 'oauth-donation-index', 'oauth-custom_alert-store'],
+  });
+  ```
 
-    If `expiresIn` and `obtainmentTimestamp` are unknown, set them to `0` to force a token refresh on first access.
+  If `expiresIn` and `obtainmentTimestamp` are unknown, set them to `0` to force a token refresh on first access.
 
-    Since there is no dynamic way to verify token scopes, if you require scope validation, ensure valid scopes are provided when adding the token. It is recommended to store the token along with its valid scopes and obtainment timestamp in persistent storage (e.g., a database) after the authentication process.
+  Since there is no dynamic way to verify token scopes, if you require scope validation, ensure valid scopes are provided when adding the token. It is recommended to store the token along with its valid scopes and obtainment timestamp in persistent storage (e.g., a database) after the authentication process.
 
-    This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+  This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 > [!WARNING]
 > Both `accessToken` and `refreshToken` must be non-empty strings; otherwise, an [InvalidTokenError](https://stimulcross.github.io/donation-alerts/classes/auth.InvalidTokenError.html) will be thrown.
 
 - **addUserForToken:** You can also add a user using only token data:
 
-    ```ts
-    const tokenWithUserId = await authProvider.addUserForToken({
-    	accessToken: '<ACCESS_TOKEN>',
-    	refreshToken: '<REFRESH_TOKEN>',
-    	expiresIn: 0,
-    	obtainmentTimestamp: 0,
-    	scopes: ['oauth-user-show', 'oauth-donation-index', 'oauth-custom_alert-store'],
-    });
-    ```
+  ```ts
+  const tokenWithUserId = await authProvider.addUserForToken({
+    accessToken: '<ACCESS_TOKEN>',
+    refreshToken: '<REFRESH_TOKEN>',
+    expiresIn: 0,
+    obtainmentTimestamp: 0,
+    scopes: ['oauth-user-show', 'oauth-donation-index', 'oauth-custom_alert-store'],
+  });
+  ```
 
-    The user will be fetched internally followed by adding it to the provider with the given token data.
+  The user will be fetched internally followed by adding it to the provider with the given token data.
 
-    This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+  This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 > [!WARNING]
 > The token must be valid for the `oauth-user-show` scope to fetch user data; otherwise, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
 
 - **addUserForCode**
 
-    Alternatively, you can add a user using an authorization code obtained during the OAuth2 flow:
+  Alternatively, you can add a user using an authorization code obtained during the OAuth2 flow:
 
-    ```ts
-    const tokenWithUserId = await authProvider.addUserForCode('<AUTH_CODE>', [
-    	'oauth-user-show',
-    	'oauth-donation-index',
-    	'oauth-custom_alert-store',
-    ]);
-    ```
+  ```ts
+  const tokenWithUserId = await authProvider.addUserForCode('<AUTH_CODE>', [
+    'oauth-user-show',
+    'oauth-donation-index',
+    'oauth-custom_alert-store',
+  ]);
+  ```
 
-    The `addUserForCode` method accepts an array of scopes as its second argument; these will be compared against the provider's scopes (if specified).
+  The `addUserForCode` method accepts an array of scopes as its second argument; these will be compared against the provider's scopes (if specified).
 
-    This method exchanges the code for an access token, retrieves the user associated with the token, and adds them to the auth provider.
+  This method exchanges the code for an access token, retrieves the user associated with the token, and adds them to the auth provider.
 
-    This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+  This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 > [!WARNING]
 > The token must include the `oauth-user-show` scope to fetch user data; otherwise, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
 
 - **removeUser**
 
-    Removes a user from the provider by their user ID:
+  Removes a user from the provider by their user ID:
 
-    ```ts
-    await authProvider.removeUser(123456789);
-    ```
+  ```ts
+  await authProvider.removeUser(123456789);
+  ```
 
 #### Managing Tokens
 
 - **getAccessTokenForUser**
 
-    Retrieves the user's access token. If the token has expired, it will be automatically refreshed, and the new token will be returned:
+  Retrieves the user's access token. If the token has expired, it will be automatically refreshed, and the new token will be returned:
 
-    ```ts
-    const token = await authProvider.getAccessTokenForUser(12345678);
-    ```
+  ```ts
+  const token = await authProvider.getAccessTokenForUser(12345678);
+  ```
 
-    Returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+  Returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 - **refreshAccessTokenForUser**
 
-    For cases when you need to force a token refresh, call the `refreshAccessTokenForUser` method:
+  For cases when you need to force a token refresh, call the `refreshAccessTokenForUser` method:
 
-    ```ts
-    const token = await authProvider.refreshAccessTokenForUser(12345678);
-    ```
+  ```ts
+  const token = await authProvider.refreshAccessTokenForUser(12345678);
+  ```
 
-    Returns a [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+  Returns a [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 #### Events
 

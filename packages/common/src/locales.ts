@@ -21,7 +21,7 @@ export type DonationAlertsLocaleCode =
 	| 'sv_SE'
 	| 'tr_TR'
 	| 'uk_UA'
-	| 'zh_CN';
+	| 'zh_CN'
 
 /**
  * Represents a locale supported by Donation Alerts API with its code and human-readable name.
@@ -30,12 +30,12 @@ export interface DonationAlertsLocale {
 	/**
 	 * The locale code following the pattern language_REGION (for example, `en_US` for English in the USA).
 	 */
-	code: DonationAlertsLocaleCode;
+	code: DonationAlertsLocaleCode
 
 	/**
 	 * A human-readable name for the locale.
 	 */
-	name: string;
+	name: string
 }
 
 /**
@@ -125,4 +125,4 @@ export const locales: DonationAlertsLocale[] = [
 		code: 'zh_CN',
 		name: 'Chinese',
 	},
-];
+]

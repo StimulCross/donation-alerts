@@ -1,8 +1,8 @@
-import { type DonationAlertsApiCallOptions, type DonationAlertsCallFetchOptions } from '@donation-alerts/api-call';
+import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from '@donation-alerts/api-call'
 
 /** @internal */
 export interface DonationAlertsApiCallOptionsInternal {
-	options: DonationAlertsApiCallOptions;
-	accessToken?: string;
-	fetchOptions?: DonationAlertsCallFetchOptions;
+	options: DonationAlertsApiCallOptions
+	accessToken?: string
+	fetchOptions?: DonationAlertsCallFetchOptions
 }

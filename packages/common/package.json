@@ -1,13 +1,9 @@
 {
 	"name": "@donation-alerts/common",
+	"type": "module",
 	"version": "5.0.0-next.0",
+	"packageManager": "pnpm@12.16.1",
 	"description": "Common utils and types that are used in other @donation-alerts packages.",
-	"keywords": [
-		"donation-alerts",
-		"api",
-		"donations",
-		"tips"
-	],
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",
 	"homepage": "https://github.com/StimulCross/donation-alerts/tree/main/packages/common#readme",
@@ -16,47 +12,50 @@
 		"url": "git+https://github.com/StimulCross/donation-alerts.git",
 		"directory": "packages/common"
 	},
+	"keywords": [
+		"donation-alerts",
+		"api",
+		"donations",
+		"tips"
+	],
 	"publishConfig": {
 		"access": "public"
 	},
-	"engines": {
-		"node": ">=22.13.0"
-	},
-	"type": "module",
 	"sideEffects": false,
-	"main": "./lib/index.js",
-	"types": "./lib/index.d.ts",
 	"exports": {
 		".": {
 			"types": "./lib/index.d.ts",
 			"default": "./lib/index.js"
 		}
 	},
-	"packageManager": "pnpm@10.32.1",
-	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"rebuild": "pnpm run clean && pnpm run build",
-		"clean": "del-cli lib *.tsbuildinfo",
-		"lint": "eslint src tests",
-		"lint:fix": "eslint src --fix",
-		"format:check": "prettier --check src",
-		"format:fix": "prettier --write src",
-		"check-types": "tsc -p tsconfig.json --noEmit",
-		"test": "tsx --test \"tests/**/*.spec.ts\""
-	},
+	"main": "./lib/index.js",
+	"types": "./lib/index.d.ts",
 	"files": [
+		"!lib/**/*.d.ts.map",
+		"!lib/**/*.js.map",
 		"LICENSE",
 		"README.md",
-		"lib",
-		"!lib/**/*.d.ts.map",
-		"!lib/**/*.js.map"
+		"lib"
 	],
+	"engines": {
+		"node": ">=22.13.0"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"rebuild": "pnpm run clean && pnpm run build",
+		"clean": "del-cli lib *.tsbuildinfo",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"check-types": "tsc --noEmit -p tsconfig.json",
+		"test": "tsx --test \"tests/**/*.spec.ts\""
+	},
 	"dependencies": {
 		"klona": "^2.0.6",
-		"qs": "^6.15.0"
+		"qs": "^6.17.1"
 	},
 	"devDependencies": {
 		"@donation-alerts/eslint-configs": "workspace:*",
-		"@types/qs": "^6.15.0"
+		"@donation-alerts/typescript-config": "workspace:*",
+		"@types/qs": "^6.15.1"
 	}
 }

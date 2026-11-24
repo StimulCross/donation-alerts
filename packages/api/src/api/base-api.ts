@@ -1,12 +1,12 @@
-import { type ApiClient } from '../api-client.js';
+import type { ApiClient } from '../api-client.js'
 
 /** @internal */
 export abstract class BaseApi {
 	/** @internal */
-	protected readonly _apiClient: ApiClient;
+	protected readonly _apiClient: ApiClient
 
 	/** @internal */
 	constructor(client: ApiClient) {
-		this._apiClient = client;
+		this._apiClient = client
 	}
 }

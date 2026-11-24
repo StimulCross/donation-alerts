@@ -1,9 +1,6 @@
-import { callDonationAlertsApiRaw } from './call-donation-alerts-api-raw.js';
-import {
-	type DonationAlertsApiCallOptions,
-	type DonationAlertsCallFetchOptions,
-} from './interfaces/donation-alerts-api-call-options.js';
-import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse } from './utils/transform-response.js';
+import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from './interfaces/donation-alerts-api-call-options.js'
+import { callDonationAlertsApiRaw } from './call-donation-alerts-api-raw.js'
+import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse } from './utils/transform-response.js'
 
 /**
  * Makes an HTTP call to the Donation Alerts API and processes the response.
@@ -45,8 +42,8 @@ export async function callDonationAlertsApi<T>(
 	accessToken?: string,
 	fetchOptions: DonationAlertsCallFetchOptions = {},
 ): Promise<T> {
-	const response = await callDonationAlertsApiRaw(options, accessToken, fetchOptions);
+	const response = await callDonationAlertsApiRaw(options, accessToken, fetchOptions)
+	await handleDonationAlertsApiResponseError(response, options)
 
-	await handleDonationAlertsApiResponseError(response, options);
-	return await transformDonationAlertsResponse<T>(response);
+	return await transformDonationAlertsResponse<T>(response)
 }

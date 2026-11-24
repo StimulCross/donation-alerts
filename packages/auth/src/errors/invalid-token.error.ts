@@ -1,4 +1,4 @@
-import { CustomError } from '@donation-alerts/common';
+import { CustomError } from '@donation-alerts/common'
 
 /**
  * An error indicating the token is invalid.
@@ -11,7 +11,7 @@ export class InvalidTokenError extends CustomError {
 		private readonly _userId: number | null,
 		message: string,
 	) {
-		super(message);
+		super(message)
 	}
 
 	/**
@@ -20,6 +20,6 @@ export class InvalidTokenError extends CustomError {
 	 * Returns `null` if the user is unknown.
 	 */
 	public get userId(): number | null {
-		return this._userId;
+		return this._userId
 	}
 }

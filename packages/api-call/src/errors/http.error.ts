@@ -1,4 +1,4 @@
-import { CustomError } from '@donation-alerts/common';
+import { CustomError } from '@donation-alerts/common'
 
 /**
  * Represents an HTTP-related error.
@@ -13,6 +13,7 @@ import { CustomError } from '@donation-alerts/common';
  */
 export class HttpError extends CustomError {
 	/** @internal */
+	// eslint-disable-next-line max-params
 	constructor(
 		private readonly _status: number,
 		private readonly _statusText: string,
@@ -23,37 +24,39 @@ export class HttpError extends CustomError {
 	) {
 		super(
 			`Encountered HTTP status code ${_status}: ${_statusText}\n\nURL: ${_url}\nMethod: ${_method}\nBody:\n${
-				!isJson && _body.length > 150 ? `${_body.slice(0, 147)}...` : _body
+				!isJson && _body.length > 150
+					? `${_body.slice(0, 147)}...`
+					: _body
 			}`,
-		);
+		)
 	}
 
 	/**
 	 * The HTTP status code of the error.
 	 */
 	public get status(): number {
-		return this._status;
+		return this._status
 	}
 
 	/**
 	 * The HTTP status text associated with the error.
 	 */
 	public get statusText(): string {
-		return this._statusText;
+		return this._statusText
 	}
 
 	/**
 	 * The URL of the request that caused the error.
 	 */
 	public get url(): string {
-		return this._url;
+		return this._url
 	}
 
 	/**
 	 * The HTTP method used in the request.
 	 */
 	public get method(): string {
-		return this._method;
+		return this._method
 	}
 
 	/**
@@ -65,6 +68,6 @@ export class HttpError extends CustomError {
 	 * response body if needed.
 	 */
 	public get body(): string {
-		return this._body;
+		return this._body
 	}
 }

@@ -1,6 +1,9 @@
 {
 	"name": "@donation-alerts/eslint-configs",
+	"type": "module",
 	"version": "1.0.0",
+	"private": true,
+	"packageManager": "pnpm@10.28.0",
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",
 	"homepage": "https://github.com/StimulCross/donation-alerts",
@@ -8,22 +11,31 @@
 		"type": "git",
 		"url": "git+https://github.com/StimulCross/donation-alerts.git"
 	},
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js",
+			"default": "./dist/index.js"
+		}
+	},
+	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
 	"engines": {
 		"node": ">=20"
 	},
-	"private": true,
-	"type": "module",
-	"main": "index.js",
-	"packageManager": "pnpm@10.28.0",
 	"scripts": {
-		"format:check": "prettier --check \"**/*.{ts,tsx,md,js,mjs,cjs}\"",
-		"format:fix": "prettier --write \"**/*.{ts,tsx,md,js,mjs,cjs}\""
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"build": "tsc -p tsconfig.build.json",
+		"check-types": "tsc --noEmit -p tsconfig.json",
+		"clean": "del-cli dist",
+		"rebuild": "pnpm run clean && pnpm run build"
 	},
 	"devDependencies": {
-		"@leancodepl/resolve-eslint-flat-config": "^9.7.4",
-		"@stimulcross/eslint-config-node": "^2.0.0",
-		"@stimulcross/eslint-config-typescript": "^2.0.0",
-		"eslint": "^9.39.4",
-		"globals": "^17.4.0"
+		"@donation-alerts/typescript-config": "workspace:*",
+		"@stimulcross/eslint-config": "^0.1.2",
+		"eslint": "^10.15.0",
+		"eslint-plugin-format": "^2.0.1",
+		"typescript": "~6.0.3"
 	}
 }

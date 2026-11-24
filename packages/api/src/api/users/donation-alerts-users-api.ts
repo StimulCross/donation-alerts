@@ -1,8 +1,10 @@
-import { ReadDocumentation, type UserIdResolvable } from '@donation-alerts/common';
-import { DonationAlertsUser, type DonationAlertsUserData } from './donation-alerts-user.js';
-import { type DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js';
-import { type DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js';
-import { BaseApi } from '../base-api.js';
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
+import type { DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js'
+import type { DonationAlertsUserData } from './donation-alerts-user.js'
+import { ReadDocumentation } from '@donation-alerts/common'
+import { BaseApi } from '../base-api.js'
+import { DonationAlertsUser } from './donation-alerts-user.js'
 
 /**
  * Donation Alerts Users API.
@@ -50,9 +52,9 @@ export class DonationAlertsUsersApi extends BaseApi {
 				auth: true,
 			},
 			requestOptions,
-		);
+		)
 
-		return new DonationAlertsUser(response.data);
+		return new DonationAlertsUser(response.data)
 	}
 
 	/**
@@ -84,7 +86,8 @@ export class DonationAlertsUsersApi extends BaseApi {
 		user: UserIdResolvable,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<string> {
-		const userData = await this.getUser(user, requestOptions);
-		return userData.socketConnectionToken;
+		const userData = await this.getUser(user, requestOptions)
+
+		return userData.socketConnectionToken
 	}
 }

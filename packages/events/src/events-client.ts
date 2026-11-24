@@ -1,12 +1,13 @@
-import { EventEmitter } from '@d-fischer/typed-event-emitter';
-import { type ApiClient } from '@donation-alerts/api';
-import { extractUserId, ReadDocumentation, type UserIdResolvable } from '@donation-alerts/common';
-import { type LoggerOptions } from '@stimulcross/logger';
-import { type DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js';
-import { type DonationAlertsGoalUpdateEvent } from './events/goals/donation-alerts-goal-update-event.js';
-import { type DonationAlertsPollUpdateEvent } from './events/polls/donation-alerts-poll-update-event.js';
-import { type EventsListener } from './events-listener.js';
-import { UserEventsClient } from './user-events-client.js';
+import type { ApiClient } from '@donation-alerts/api'
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { LoggerOptions } from '@stimulcross/logger'
+import type { EventsListener } from './events-listener.js'
+import type { DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js'
+import type { DonationAlertsGoalUpdateEvent } from './events/goals/donation-alerts-goal-update-event.js'
+import type { DonationAlertsPollUpdateEvent } from './events/polls/donation-alerts-poll-update-event.js'
+import { EventEmitter } from '@d-fischer/typed-event-emitter'
+import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { UserEventsClient } from './user-events-client.js'
 
 /**
  * Configuration for {@link EventsClient}.
@@ -16,8 +17,8 @@ import { UserEventsClient } from './user-events-client.js';
  * for communication and optional logger configuration.
  */
 export interface EventsClientConfig {
-	apiClient: ApiClient;
-	logger?: Partial<LoggerOptions>;
+	apiClient: ApiClient
+	logger?: Partial<LoggerOptions>
 }
 
 /**
@@ -32,19 +33,19 @@ export interface EventsClientConfig {
 
 @ReadDocumentation('events')
 export class EventsClient extends EventEmitter {
-	private readonly _config: EventsClientConfig;
-	private readonly _apiClient: ApiClient;
-	private readonly _userClients: Map<number, UserEventsClient> = new Map();
+	private readonly _config: EventsClientConfig
+	private readonly _apiClient: ApiClient
+	private readonly _userClients: Map<number, UserEventsClient> = new Map()
 
 	/**
 	 * Fires when a user's client successfully connects to the Centrifugo server.
 	 */
-	public readonly onConnect = this.registerEvent<[userId: number]>();
+	public readonly onConnect = this.registerEvent<[userId: number]>()
 
 	/**
 	 * Fires when a user's client disconnected from the Centrifugo server.
 	 */
-	public readonly onDisconnect = this.registerEvent<[userId: number, reason: string, reconnect: boolean]>();
+	public readonly onDisconnect = this.registerEvent<[userId: number, reason: string, reconnect: boolean]>()
 
 	/**
 	 * Initializes the Donation Alerts events client.
@@ -52,10 +53,10 @@ export class EventsClient extends EventEmitter {
 	 * @param config Configuration for creating the `EventsClient`.
 	 */
 	constructor(config: EventsClientConfig) {
-		super();
+		super()
 
-		this._config = config;
-		this._apiClient = config.apiClient;
+		this._config = config
+		this._apiClient = config.apiClient
 	}
 
 	/**
@@ -65,15 +66,15 @@ export class EventsClient extends EventEmitter {
 	 * @throws Error if the user has not been registered in the client.
 	 */
 	public getUserClient(user: UserIdResolvable): UserEventsClient {
-		const userId = extractUserId(user);
+		const userId = extractUserId(user)
 
 		if (!this._userClients.has(userId)) {
 			throw new Error(
 				`User "${userId}" is not registered. Use "addUser" method to register the user before listening to events.`,
-			);
+			)
 		}
 
-		return this._userClients.get(userId)!;
+		return this._userClients.get(userId)!
 	}
 
 	/**
@@ -83,7 +84,7 @@ export class EventsClient extends EventEmitter {
 	 * @returns `true` if the user is registered; otherwise, `false`.
 	 */
 	public hasUser(user: UserIdResolvable): boolean {
-		return this._userClients.has(extractUserId(user));
+		return this._userClients.has(extractUserId(user))
 	}
 
 	/**
@@ -96,26 +97,26 @@ export class EventsClient extends EventEmitter {
 	 * @throws Error if the user is already registered.
 	 */
 	public addUser(user: UserIdResolvable): UserEventsClient {
-		const userId = extractUserId(user);
+		const userId = extractUserId(user)
 
-		if (this._userClients.has(userId)) {
-			throw new Error(`User "${userId}" is already registered`);
-		}
+		if (this._userClients.has(userId))
+			throw new Error(`User "${userId}" is already registered`)
 
 		const userEventsClient = new UserEventsClient({
 			user: userId,
 			apiClient: this._apiClient,
 			loggerOptions: this._config.logger,
-		});
+		})
 
-		userEventsClient.onConnect(() => this.emit(this.onConnect, userId));
+		userEventsClient.onConnect(() => this.emit(this.onConnect, userId))
+
 		userEventsClient.onDisconnect((reason: string, reconnect: boolean) =>
 			this.emit(this.onDisconnect, userId, reason, reconnect),
-		);
+		)
 
-		this._userClients.set(userId, userEventsClient);
+		this._userClients.set(userId, userEventsClient)
 
-		return userEventsClient;
+		return userEventsClient
 	}
 
 	/**
@@ -128,18 +129,17 @@ export class EventsClient extends EventEmitter {
 	 * @param user The ID of the user to remove.
 	 */
 	public async removeUser(user: UserIdResolvable): Promise<void> {
-		const userId = extractUserId(user);
+		const userId = extractUserId(user)
 
-		if (!this._userClients.has(userId)) {
-			return;
-		}
+		if (!this._userClients.has(userId))
+			return
 
-		const client = this._userClients.get(userId)!;
-		await client.disconnect(true);
+		const client = this._userClients.get(userId)!
+		await client.disconnect(true)
 
-		client.removeListener();
+		client.removeListener()
 
-		this._userClients.delete(userId);
+		this._userClients.delete(userId)
 	}
 
 	/**
@@ -154,7 +154,7 @@ export class EventsClient extends EventEmitter {
 		user: UserIdResolvable,
 		callback: (event: DonationAlertsDonationEvent) => void,
 	): Promise<EventsListener> {
-		return await this.getUserClient(user).onDonation(callback);
+		return await this.getUserClient(user).onDonation(callback)
 	}
 
 	/**
@@ -169,7 +169,7 @@ export class EventsClient extends EventEmitter {
 		user: UserIdResolvable,
 		callback: (event: DonationAlertsGoalUpdateEvent) => void,
 	): Promise<EventsListener> {
-		return await this.getUserClient(user).onGoalUpdate(callback);
+		return await this.getUserClient(user).onGoalUpdate(callback)
 	}
 
 	/**
@@ -184,6 +184,6 @@ export class EventsClient extends EventEmitter {
 		user: UserIdResolvable,
 		callback: (event: DonationAlertsPollUpdateEvent) => void,
 	): Promise<EventsListener> {
-		return await this.getUserClient(user).onPollUpdate(callback);
+		return await this.getUserClient(user).onPollUpdate(callback)
 	}
 }

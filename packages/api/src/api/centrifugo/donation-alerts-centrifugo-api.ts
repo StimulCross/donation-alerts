@@ -1,16 +1,9 @@
-import {
-	type CentrifugoChannel,
-	type DonationAlertsApiScope,
-	extractUserId,
-	ReadDocumentation,
-	type UserIdResolvable,
-} from '@donation-alerts/common';
-import {
-	DonationAlertsCentrifugoChannel,
-	type DonationAlertsCentrifugoChannelsResponseData,
-} from './donation-alerts-centrifugo-channel.js';
-import { type DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js';
-import { BaseApi } from '../base-api.js';
+import type { CentrifugoChannel, DonationAlertsApiScope, UserIdResolvable } from '@donation-alerts/common'
+import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
+import type { DonationAlertsCentrifugoChannelsResponseData } from './donation-alerts-centrifugo-channel.js'
+import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { BaseApi } from '../base-api.js'
+import { DonationAlertsCentrifugoChannel } from './donation-alerts-centrifugo-channel.js'
 
 /**
  * Additional subscribe options.
@@ -21,7 +14,7 @@ export interface DonationAlertsCentrifugoSubscribeOptions {
 	 *
 	 * @defaultValue `true`
 	 */
-	transformChannel?: boolean;
+	transformChannel?: boolean
 }
 
 /**
@@ -76,7 +69,7 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 		options?: DonationAlertsCentrifugoSubscribeOptions,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsCentrifugoChannel[]> {
-		return await this._genericSubscribeToMultiplePrivateChannels(user, clientId, channels, options, requestOptions);
+		return await this._genericSubscribeToMultiplePrivateChannels(user, clientId, channels, options, requestOptions)
 	}
 
 	/**
@@ -125,7 +118,7 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 			'oauth-donation-subscribe',
 			options,
 			requestOptions,
-		);
+		)
 	}
 
 	/**
@@ -174,7 +167,7 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 			'oauth-goal-subscribe',
 			options,
 			requestOptions,
-		);
+		)
 	}
 
 	/**
@@ -223,7 +216,7 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 			'oauth-poll-subscribe',
 			options,
 			requestOptions,
-		);
+		)
 	}
 
 	private async _genericSubscribeToMultiplePrivateChannels(
@@ -242,17 +235,18 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 				jsonBody: {
 					client: clientId,
 					channels:
-						(options?.transformChannel ?? true)
+						options?.transformChannel ?? true
 							? channels.map(channel => `${channel}_${extractUserId(user)}`)
 							: channels,
 				},
 			},
 			requestOptions,
-		);
+		)
 
-		return response.channels.map(channel => new DonationAlertsCentrifugoChannel(channel));
+		return response.channels.map(channel => new DonationAlertsCentrifugoChannel(channel))
 	}
 
+	// eslint-disable-next-line max-params
 	private async _genericSubscribeToPrivateChannel(
 		user: UserIdResolvable,
 		clientId: string,
@@ -267,21 +261,22 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 				type: 'api',
 				url: 'centrifuge/subscribe',
 				method: 'POST',
-				scope: scope as string | undefined,
+				scope,
 				jsonBody: {
 					client: clientId,
 					channels: [
-						`${(options?.transformChannel ?? true) ? `${channel}_${extractUserId(user)}` : channel}`,
+						`${options?.transformChannel ?? true
+							? `${channel}_${extractUserId(user)}`
+							: channel}`,
 					],
 				},
 			},
 			requestOptions,
-		);
+		)
 
-		if (response.channels.length === 0) {
-			throw new Error(`Could not subscribe to the private channel: ${channel}`);
-		}
+		if (response.channels.length === 0)
+			throw new Error(`Could not subscribe to the private channel: ${channel}`)
 
-		return new DonationAlertsCentrifugoChannel(response.channels[0]);
+		return new DonationAlertsCentrifugoChannel(response.channels[0])
 	}
 }

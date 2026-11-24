@@ -1,25 +1,25 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsUserData {
-	id: number;
-	code: string;
-	name: string;
-	avatar: string;
-	email: string;
-	socket_connection_token: string;
+	id: number
+	code: string
+	name: string
+	avatar: string
+	email: string
+	socket_connection_token: string
 }
 
 /**
  * Represents user profile information as a plain JavaScript object.
  */
 export interface DonationAlertsUserJson {
-	id: number;
-	code: string;
-	name: string;
-	avatar: string;
-	email: string;
-	socketConnectionToken: string;
+	id: number
+	code: string
+	name: string
+	avatar: string
+	email: string
+	socketConnectionToken: string
 }
 
 /**
@@ -37,7 +37,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The user ID as a number.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -46,7 +46,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The user's unique code as a string.
 	 */
 	public get code(): string {
-		return this[rawDataSymbol].code;
+		return this[rawDataSymbol].code
 	}
 
 	/**
@@ -58,7 +58,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The display name as a string.
 	 */
 	public get name(): string {
-		return this[rawDataSymbol].name;
+		return this[rawDataSymbol].name
 	}
 
 	/**
@@ -67,7 +67,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The URL to the user's avatar as a string.
 	 */
 	public get avatar(): string {
-		return this[rawDataSymbol].avatar;
+		return this[rawDataSymbol].avatar
 	}
 
 	/**
@@ -76,7 +76,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The user's email as a string.
 	 */
 	public get email(): string {
-		return this[rawDataSymbol].email;
+		return this[rawDataSymbol].email
 	}
 
 	/**
@@ -88,7 +88,7 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 	 * @returns The Centrifugo connection token as a string.
 	 */
 	public get socketConnectionToken(): string {
-		return this[rawDataSymbol].socket_connection_token;
+		return this[rawDataSymbol].socket_connection_token
 	}
 
 	public override toJSON(): DonationAlertsUserJson {
@@ -99,6 +99,6 @@ export class DonationAlertsUser extends DataObject<DonationAlertsUserData, Donat
 			avatar: this.avatar,
 			email: this.email,
 			socketConnectionToken: this.socketConnectionToken,
-		};
+		}
 	}
 }

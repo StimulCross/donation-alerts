@@ -1,37 +1,38 @@
+import type { DonationAlertsInputCurrency } from '@donation-alerts/common'
 import {
 	DataObject,
+
+	mapNullable,
 	rawDataSymbol,
 	ReadDocumentation,
-	type DonationAlertsInputCurrency,
-	mapNullable,
-} from '@donation-alerts/common';
+} from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsGoalUpdateEventData {
-	id: number;
-	is_active: 0 | 1;
-	title: string;
-	currency: DonationAlertsInputCurrency;
-	start_amount: number;
-	raised_amount: number;
-	goal_amount: number;
-	started_at: string;
-	expires_at: string | null;
+	id: number
+	is_active: 0 | 1
+	title: string
+	currency: DonationAlertsInputCurrency
+	start_amount: number
+	raised_amount: number
+	goal_amount: number
+	started_at: string
+	expires_at: string | null
 }
 
 /**
  * Represents a goal update event from Donation Alerts as a plain JavaScript object.
  */
 export interface DonationAlertsGoalUpdateEventJson {
-	id: number;
-	isActive: boolean;
-	title: string;
-	currency: DonationAlertsInputCurrency;
-	startAmount: number;
-	raisedAmount: number;
-	goalAmount: number;
-	startDate: Date;
-	expiryDate: Date | null;
+	id: number
+	isActive: boolean
+	title: string
+	currency: DonationAlertsInputCurrency
+	startAmount: number
+	raisedAmount: number
+	goalAmount: number
+	startDate: Date
+	expiryDate: Date | null
 }
 
 /**
@@ -50,7 +51,7 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * The unique identifier for the donation goal.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -59,14 +60,14 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * @returns `true` if the goal is active, otherwise `false`.
 	 */
 	public get isActive(): boolean {
-		return this[rawDataSymbol].is_active === 1;
+		return this[rawDataSymbol].is_active === 1
 	}
 
 	/**
 	 * The title or name of the donation goal.
 	 */
 	public get title(): string {
-		return this[rawDataSymbol].title;
+		return this[rawDataSymbol].title
 	}
 
 	/**
@@ -76,7 +77,7 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * The currency code formatted as per ISO 4217 standard
 	 */
 	public get currency(): DonationAlertsInputCurrency {
-		return this[rawDataSymbol].currency;
+		return this[rawDataSymbol].currency
 	}
 
 	/**
@@ -86,7 +87,7 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * This value represents the base amount from which the progress begins.
 	 */
 	public get startAmount(): number {
-		return this[rawDataSymbol].start_amount;
+		return this[rawDataSymbol].start_amount
 	}
 
 	/**
@@ -96,14 +97,14 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * This value reflects the sum of all donations added to the starting amount.
 	 */
 	public get raisedAmount(): number {
-		return this[rawDataSymbol].raised_amount;
+		return this[rawDataSymbol].raised_amount
 	}
 
 	/**
 	 * The target or goal amount for the donation.
 	 */
 	public get goalAmount(): number {
-		return this[rawDataSymbol].goal_amount;
+		return this[rawDataSymbol].goal_amount
 	}
 
 	/**
@@ -112,7 +113,7 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * @returns A `Date` object representing the start time of the goal.
 	 */
 	public get startDate(): Date {
-		return new Date(this[rawDataSymbol].started_at);
+		return new Date(this[rawDataSymbol].started_at)
 	}
 
 	/**
@@ -125,7 +126,7 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 	 * or `null` if the goal has no end date.
 	 */
 	public get expiryDate(): Date | null {
-		return mapNullable(this[rawDataSymbol].expires_at, (v: string) => new Date(v));
+		return mapNullable(this[rawDataSymbol].expires_at, (v: string) => new Date(v))
 	}
 
 	public override toJSON(): DonationAlertsGoalUpdateEventJson {
@@ -139,6 +140,6 @@ export class DonationAlertsGoalUpdateEvent extends DataObject<
 			goalAmount: this.goalAmount,
 			startDate: this.startDate,
 			expiryDate: this.expiryDate,
-		};
+		}
 	}
 }

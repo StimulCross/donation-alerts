@@ -1,8 +1,9 @@
-import { type DonationAlertsApiCallOptions } from '@donation-alerts/api-call';
-import { ReadDocumentation, type UserIdResolvable } from '@donation-alerts/common';
-import { type ApiClient } from '../api-client.js';
-import { type DonationAlertsApiRequestOptions } from '../interfaces/donation-alerts-api-request-options.js';
-import { type DonationAlertsResponseWithMeta } from '../interfaces/donation-alerts-response-data.js';
+import type { DonationAlertsApiCallOptions } from '@donation-alerts/api-call'
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { ApiClient } from '../api-client.js'
+import type { DonationAlertsApiRequestOptions } from '../interfaces/donation-alerts-api-request-options.js'
+import type { DonationAlertsResponseWithMeta } from '../interfaces/donation-alerts-response-data.js'
+import { ReadDocumentation } from '@donation-alerts/common'
 
 /**
  * Donation Alerts API paginator.
@@ -13,16 +14,16 @@ import { type DonationAlertsResponseWithMeta } from '../interfaces/donation-aler
  */
 @ReadDocumentation('events')
 export class DonationAlertsApiPaginator<D, T> {
-	private _path?: string;
-	private _currentPage?: number;
-	private _totalPages?: number;
-	private _from?: number;
-	private _to?: number;
-	private _perPage?: number;
-	private _total?: number;
+	private _path?: string
+	private _currentPage?: number
+	private _totalPages?: number
+	private _from?: number
+	private _to?: number
+	private _perPage?: number
+	private _total?: number
 
-	private _currentData?: DonationAlertsResponseWithMeta<D>;
-	private _isFinished: boolean = false;
+	private _currentData?: DonationAlertsResponseWithMeta<D>
+	private _isFinished: boolean = false
 
 	/** @internal */
 	constructor(
@@ -40,21 +41,21 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * This represents the path currently associated with the pagination request.
 	 */
 	public get path(): string | undefined {
-		return this._path;
+		return this._path
 	}
 
 	/**
 	 * The index of the first element in the currently fetched page.
 	 */
 	public get from(): number | null | undefined {
-		return this._from;
+		return this._from
 	}
 
 	/**
 	 * The index of the last element in the currently fetched page.
 	 */
 	public get to(): number | null | undefined {
-		return this._to;
+		return this._to
 	}
 
 	/**
@@ -64,28 +65,28 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * This value is updated after each retrieval of a specific page.
 	 */
 	public get currentPage(): number | undefined {
-		return this._currentPage;
+		return this._currentPage
 	}
 
 	/**
 	 * The total number of pages.
 	 */
 	public get totalPages(): number | undefined {
-		return this._totalPages;
+		return this._totalPages
 	}
 
 	/**
 	 * Number of items per page.
 	 */
 	public get perPage(): number | undefined {
-		return this._perPage;
+		return this._perPage
 	}
 
 	/**
 	 * The total number of items in the dataset.
 	 */
 	public get total(): number | undefined {
-		return this._total;
+		return this._total
 	}
 
 	/**
@@ -95,7 +96,7 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * When this flag is `true`, calling `getNext()` will return an empty array without making additional API requests.
 	 */
 	public get isFinished(): boolean {
-		return this._isFinished;
+		return this._isFinished
 	}
 
 	/**
@@ -104,7 +105,7 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * @returns The full API response for the most recently fetched page, or `undefined` if no request has been made yet.
 	 */
 	public get rawData(): DonationAlertsResponseWithMeta<D> | undefined {
-		return this._currentData;
+		return this._currentData
 	}
 
 	/**
@@ -114,14 +115,14 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * After calling this method, the paginator will appear as if it has not yet fetched any data.
 	 */
 	public reset(): void {
-		this._isFinished = false;
-		this._path = undefined;
-		this._currentPage = undefined;
-		this._totalPages = undefined;
-		this._from = undefined;
-		this._to = undefined;
-		this._perPage = undefined;
-		this._total = undefined;
+		this._isFinished = false
+		this._path = undefined
+		this._currentPage = undefined
+		this._totalPages = undefined
+		this._from = undefined
+		this._to = undefined
+		this._perPage = undefined
+		this._total = undefined
 	}
 
 	/**
@@ -145,12 +146,12 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * ```
 	 */
 	public async getPage(page: number = 1): Promise<T[]> {
-		if (this._totalPages && page > this._totalPages) {
-			return [];
-		}
+		if (this._totalPages && page > this._totalPages)
+			return []
 
-		const response = await this._fetchData(page);
-		return this._processData(response);
+		const response = await this._fetchData(page)
+
+		return this._processData(response)
 	}
 
 	/**
@@ -168,23 +169,24 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getNext(): Promise<T[]> {
-		if (this._isFinished) {
-			return [];
-		}
+		if (this._isFinished)
+			return []
 
-		let page = 1;
+		let page = 1
 
 		if (this._currentPage && this._totalPages) {
 			if (this._currentPage >= this._totalPages) {
-				this._isFinished = true;
-				return [];
+				this._isFinished = true
+
+				return []
 			}
 
-			page = this._currentPage + 1;
+			page = this._currentPage + 1
 		}
 
-		const response = await this._fetchData(page);
-		return this._processData(response);
+		const response = await this._fetchData(page)
+
+		return this._processData(response)
 	}
 
 	/**
@@ -201,14 +203,14 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getPrev(): Promise<T[]> {
-		let page = 1;
+		let page = 1
 
-		if (this._currentPage && this._currentPage > 1) {
-			page = this._currentPage - 1;
-		}
+		if (this._currentPage && this._currentPage > 1)
+			page = this._currentPage - 1
 
-		const response = await this._fetchData(page);
-		return this._processData(response);
+		const response = await this._fetchData(page)
+
+		return this._processData(response)
 	}
 
 	/**
@@ -229,21 +231,21 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getAll(): Promise<T[]> {
-		this.reset();
-		const result: T[] = [];
+		this.reset()
+		const result: T[] = []
 
 		do {
-			const data = await this.getNext();
+			const data = await this.getNext()
 
-			if (data.length === 0) {
-				break;
-			}
+			if (data.length === 0)
+				break
 
-			result.push(...data);
-		} while (!this._isFinished);
+			result.push(...data)
+		} while (!this._isFinished)
 
-		this.reset();
-		return result;
+		this.reset()
+
+		return result
 	}
 
 	/**
@@ -263,17 +265,16 @@ export class DonationAlertsApiPaginator<D, T> {
 	 * }
 	 * ```
 	 */
-	public async *[Symbol.asyncIterator](): AsyncGenerator<T[], void, undefined> {
-		this.reset();
+	public async* [Symbol.asyncIterator](): AsyncGenerator<T[], void, undefined> {
+		this.reset()
 
 		while (!this._isFinished) {
-			const data = await this.getNext();
+			const data = await this.getNext()
 
-			if (data.length === 0) {
-				break;
-			}
+			if (data.length === 0)
+				break
 
-			yield data;
+			yield data
 		}
 	}
 
@@ -285,39 +286,36 @@ export class DonationAlertsApiPaginator<D, T> {
 				...this._callOptions,
 			},
 			this._requestOptions,
-		);
+		)
 	}
 
 	private _processData(data: DonationAlertsResponseWithMeta<D>): T[] {
-		if (data.meta.current_page >= data.meta.last_page) {
-			this._isFinished = true;
-		}
+		if (data.meta.current_page >= data.meta.last_page)
+			this._isFinished = true
 
-		this._currentPage = data.meta.current_page;
-		this._currentData = data;
-		this._path = data.meta.path;
-		this._from = data.meta.from;
-		this._to = data.meta.to;
-		this._totalPages = data.meta.last_page;
-		this._perPage = data.meta.per_page;
-		this._total = data.meta.total;
+		this._currentPage = data.meta.current_page
+		this._currentData = data
+		this._path = data.meta.path
+		this._from = data.meta.from
+		this._to = data.meta.to
+		this._totalPages = data.meta.last_page
+		this._perPage = data.meta.per_page
+		this._total = data.meta.total
 
-		if (this._currentPage > this._totalPages) {
-			return [];
-		}
+		if (this._currentPage > this._totalPages)
+			return []
 
-		const result: T[] = [];
+		const result: T[] = []
 
 		for (const elem of data.data) {
-			const mapped = this._mapper(elem);
+			const mapped = this._mapper(elem)
 
-			if (Array.isArray(mapped)) {
-				result.push(...mapped);
-			} else {
-				result.push(mapped);
-			}
+			if (Array.isArray(mapped))
+				result.push(...mapped)
+			else
+				result.push(mapped)
 		}
 
-		return result;
+		return result
 	}
 }

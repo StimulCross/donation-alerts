@@ -1,5 +1,5 @@
-import { type UserIdResolvable } from '@donation-alerts/common';
-import { type AccessTokenWithUserId } from './access-token.js';
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { AccessTokenWithUserId } from './access-token.js'
 
 /**
  * Authentication provider that manages user access tokens.
@@ -17,12 +17,12 @@ export interface AuthProvider {
 	/**
 	 * The application's client ID.
 	 */
-	readonly clientId: string;
+	readonly clientId: string
 
 	/**
 	 * The application's client secret.
 	 */
-	readonly clientSecret: string | null;
+	readonly clientSecret: string | null
 
 	/**
 	 * Retrieves the scopes currently associated with the specified user's access token.
@@ -33,7 +33,7 @@ export interface AuthProvider {
 	 *
 	 * @throws {@link UnregisteredUserError} - Thrown if the user is not registered with this provider.
 	 */
-	getScopesForUser(user: UserIdResolvable): Promise<string[]>;
+	getScopesForUser: (user: UserIdResolvable) => Promise<string[]>
 
 	/**
 	 * Gets the access token data for the specified user.
@@ -44,7 +44,7 @@ export interface AuthProvider {
 	 * @throws {@link UnregisteredUserError} if the user is not registered with this provider.
 	 * @throws {@link MissingScopeError} if the token does not include the required scopes.
 	 */
-	getAccessTokenForUser(user: UserIdResolvable, scopes?: string[]): Promise<AccessTokenWithUserId>;
+	getAccessTokenForUser: (user: UserIdResolvable, scopes?: string[]) => Promise<AccessTokenWithUserId>
 
 	/**
 	 * Refreshes the user's access token.
@@ -54,5 +54,5 @@ export interface AuthProvider {
 	 *
 	 * @param user The ID of a user whose token should be refreshed.
 	 */
-	refreshAccessTokenForUser?(user: UserIdResolvable): Promise<AccessTokenWithUserId>;
+	refreshAccessTokenForUser?: (user: UserIdResolvable) => Promise<AccessTokenWithUserId>
 }

@@ -1,6 +1,9 @@
 {
 	"name": "@donation-alerts/typescript-config",
+	"type": "module",
 	"version": "1.0.0",
+	"private": true,
+	"packageManager": "pnpm@10.28.0",
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",
 	"homepage": "https://github.com/StimulCross/donation-alerts",
@@ -9,11 +12,12 @@
 		"url": "git+https://github.com/StimulCross/donation-alerts.git",
 		"directory": "packages/common"
 	},
+	"main": "tsconfig.base.json",
 	"engines": {
 		"node": ">=20"
 	},
-	"private": true,
-	"type": "module",
-	"main": "tsconfig.base.json",
-	"packageManager": "pnpm@10.28.0"
+	"scripts": {
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix"
+	}
 }

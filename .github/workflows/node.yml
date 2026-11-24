@@ -64,9 +64,6 @@ jobs:
           name: lib-folders
           path: packages
 
-      - name: Check formatting
-        run: pnpm run format:check
-
       - name: Check types
         run: pnpm run check-types
 

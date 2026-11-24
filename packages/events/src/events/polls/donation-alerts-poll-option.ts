@@ -1,23 +1,23 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common';
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /** @internal */
 export interface DonationAlertsPollOptionData {
-	id: number;
-	title: string;
-	amount_value: number;
-	amount_percent: number;
-	is_winner: 0 | 1;
+	id: number
+	title: string
+	amount_value: number
+	amount_percent: number
+	is_winner: 0 | 1
 }
 
 /**
  * Represents an option in a Donation Alerts poll event as a plain JavaScript object.
  */
 export interface DonationAlertsPollOptionJson {
-	id: number;
-	title: string;
-	amountValue: number;
-	amountPercent: number;
-	isWinner: boolean;
+	id: number
+	title: string
+	amountValue: number
+	amountPercent: number
+	isWinner: boolean
 }
 
 /**
@@ -33,14 +33,14 @@ export class DonationAlertsPollOption extends DataObject<DonationAlertsPollOptio
 	 * The unique identifier of the poll option.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
 	 * The title of the poll option.
 	 */
 	public get title(): string {
-		return this[rawDataSymbol].title;
+		return this[rawDataSymbol].title
 	}
 
 	/**
@@ -51,7 +51,7 @@ export class DonationAlertsPollOption extends DataObject<DonationAlertsPollOptio
 	 * or the total sum of donations for this option.
 	 */
 	public get amountValue(): number {
-		return this[rawDataSymbol].amount_value;
+		return this[rawDataSymbol].amount_value
 	}
 
 	/**
@@ -61,7 +61,7 @@ export class DonationAlertsPollOption extends DataObject<DonationAlertsPollOptio
 	 * This percentage reflects the option's share of the total amount across all poll options.
 	 */
 	public get amountPercent(): number {
-		return this[rawDataSymbol].amount_percent;
+		return this[rawDataSymbol].amount_percent
 	}
 
 	/**
@@ -73,7 +73,7 @@ export class DonationAlertsPollOption extends DataObject<DonationAlertsPollOptio
 	 * @returns `true` if the poll option is a winner, otherwise `false`.
 	 */
 	public get isWinner(): boolean {
-		return this[rawDataSymbol].is_winner === 1;
+		return this[rawDataSymbol].is_winner === 1
 	}
 
 	public override toJSON(): DonationAlertsPollOptionJson {
@@ -83,6 +83,6 @@ export class DonationAlertsPollOption extends DataObject<DonationAlertsPollOptio
 			amountValue: this.amountValue,
 			amountPercent: this.amountPercent,
 			isWinner: this.isWinner,
-		};
+		}
 	}
 }

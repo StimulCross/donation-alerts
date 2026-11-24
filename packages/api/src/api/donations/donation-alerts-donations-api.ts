@@ -1,11 +1,13 @@
-import { ReadDocumentation, type UserIdResolvable } from '@donation-alerts/common';
-import { DonationAlertsDonation, type DonationAlertsDonationData } from './donation-alerts-donation.js';
-import { type DonationAlertsApiPagination } from '../../interfaces/donation-alerts-api-pagination.js';
-import { type DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js';
-import { type DonationAlertsPaginatedResult } from '../../interfaces/donation-alerts-paginated-result.js';
-import { type DonationAlertsResponseWithMeta } from '../../interfaces/donation-alerts-response-data.js';
-import { BaseApi } from '../base-api.js';
-import { DonationAlertsApiPaginator } from '../donation-alerts-api-paginator.js';
+import type { UserIdResolvable } from '@donation-alerts/common'
+import type { DonationAlertsApiPagination } from '../../interfaces/donation-alerts-api-pagination.js'
+import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
+import type { DonationAlertsPaginatedResult } from '../../interfaces/donation-alerts-paginated-result.js'
+import type { DonationAlertsResponseWithMeta } from '../../interfaces/donation-alerts-response-data.js'
+import type { DonationAlertsDonationData } from './donation-alerts-donation.js'
+import { ReadDocumentation } from '@donation-alerts/common'
+import { BaseApi } from '../base-api.js'
+import { DonationAlertsApiPaginator } from '../donation-alerts-api-paginator.js'
+import { DonationAlertsDonation } from './donation-alerts-donation.js'
 
 /**
  * Donation Alerts Donations API.
@@ -50,7 +52,9 @@ export class DonationAlertsDonationsApi extends BaseApi {
 		pagination: DonationAlertsApiPagination = {},
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsPaginatedResult<DonationAlertsDonation>> {
-		const page = typeof pagination.page === 'number' && pagination.page !== 0 ? pagination.page : 1;
+		const page = typeof pagination.page === 'number' && pagination.page !== 0
+			? pagination.page
+			: 1
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseWithMeta<DonationAlertsDonationData>>(
 			user,
@@ -63,7 +67,7 @@ export class DonationAlertsDonationsApi extends BaseApi {
 				auth: true,
 			},
 			requestOptions,
-		);
+		)
 
 		return {
 			data: response.data.map(donation => new DonationAlertsDonation(donation)),
@@ -75,7 +79,7 @@ export class DonationAlertsDonationsApi extends BaseApi {
 				to: response.meta.to,
 				total: response.meta.total,
 			},
-		};
+		}
 	}
 
 	/**
@@ -120,7 +124,7 @@ export class DonationAlertsDonationsApi extends BaseApi {
 		user: UserIdResolvable,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsDonation[]> {
-		return await this.createDonationsPaginator(user, requestOptions).getAll();
+		return await this.createDonationsPaginator(user, requestOptions).getAll()
 	}
 
 	/**
@@ -179,6 +183,6 @@ export class DonationAlertsDonationsApi extends BaseApi {
 			},
 			donation => new DonationAlertsDonation(donation),
 			requestOptions,
-		);
+		)
 	}
 }

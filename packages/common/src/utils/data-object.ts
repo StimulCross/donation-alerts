@@ -1,7 +1,7 @@
-import { klona } from 'klona';
+import { klona } from 'klona'
 
 /** @internal */
-export const rawDataSymbol: unique symbol = Symbol('donationAlertsRawData');
+export const rawDataSymbol: unique symbol = Symbol('donationAlertsRawData')
 
 /**
  * Retrieves a deep clone of the raw data of the given `DataObject` instance.
@@ -17,13 +17,13 @@ export const rawDataSymbol: unique symbol = Symbol('donationAlertsRawData');
  * ```
  */
 export function getRawData<T>(data: DataObject<T>): T {
-	return klona(data[rawDataSymbol]);
+	return klona(data[rawDataSymbol])
 }
 
 /** @internal */
 export abstract class DataObject<T, J extends object = object> {
 	/** @internal */
-	declare public readonly [rawDataSymbol]: T;
+	declare public readonly [rawDataSymbol]: T
 
 	/** @internal */
 	constructor(data: T) {
@@ -32,7 +32,7 @@ export abstract class DataObject<T, J extends object = object> {
 			enumerable: false,
 			writable: true,
 			configurable: true,
-		});
+		})
 	}
 
 	/**
@@ -42,5 +42,5 @@ export abstract class DataObject<T, J extends object = object> {
 	 *
 	 * In Node.js, it's also used when the instance is logged via `console.log()` (via the `util.inspect` mechanism).
 	 */
-	public abstract toJSON(): J;
+	public abstract toJSON(): J
 }

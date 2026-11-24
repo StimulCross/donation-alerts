@@ -1,1 +1,1 @@
-npx --no -- commitlint -e $1
+pnpm exec commitlint --edit "$1"

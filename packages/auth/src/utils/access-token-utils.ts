@@ -1,10 +1,10 @@
-import { callDonationAlertsApi } from '@donation-alerts/api-call';
-import { type AccessToken } from '../interfaces/access-token.js';
+import type { AccessToken } from '../interfaces/access-token.js'
+import { callDonationAlertsApi } from '@donation-alerts/api-call'
 
 interface AccessTokenData {
-	access_token: string;
-	refresh_token: string;
-	expires_in: number;
+	access_token: string
+	refresh_token: string
+	expires_in: number
 }
 
 function createAccessTokenFromData(data: AccessTokenData): AccessToken {
@@ -13,7 +13,7 @@ function createAccessTokenFromData(data: AccessTokenData): AccessToken {
 		refreshToken: data.refresh_token,
 		expiresIn: data.expires_in,
 		obtainmentTimestamp: Date.now(),
-	};
+	}
 }
 
 /**
@@ -28,7 +28,7 @@ function createAccessTokenFromData(data: AccessTokenData): AccessToken {
  * @returns The expiration time in milliseconds since UNIX epoch.
  */
 export function getExpiryMilliseconds(token: AccessToken): number {
-	return token.obtainmentTimestamp + token.expiresIn * 1000;
+	return token.obtainmentTimestamp + token.expiresIn * 1000
 }
 
 /**
@@ -39,7 +39,7 @@ export function getExpiryMilliseconds(token: AccessToken): number {
  * @returns A `Date` object representing the token expiration date.
  */
 export function getTokenExpiryDate(token: AccessToken): Date {
-	return new Date(getExpiryMilliseconds(token));
+	return new Date(getExpiryMilliseconds(token))
 }
 
 /**
@@ -54,7 +54,7 @@ export function getTokenExpiryDate(token: AccessToken): Date {
  * @returns A boolean indicating whether the token has expired (`true`) or not (`false`).
  */
 export function isAccessTokenExpired(token: AccessToken): boolean {
-	return Date.now() >= getExpiryMilliseconds(token);
+	return Date.now() >= getExpiryMilliseconds(token)
 }
 
 /**
@@ -110,7 +110,7 @@ export async function getAccessToken(
 			},
 			auth: false,
 		}),
-	);
+	)
 }
 
 /**
@@ -166,5 +166,5 @@ export async function refreshAccessToken(
 			},
 			auth: false,
 		}),
-	);
+	)
 }

@@ -1,46 +1,41 @@
-import {
-	DataObject,
-	rawDataSymbol,
-	ReadDocumentation,
-	type DonationAlertsOutputCurrency,
-	mapNullable,
-} from '@donation-alerts/common';
+import type { DonationAlertsOutputCurrency } from '@donation-alerts/common'
+import { DataObject, mapNullable, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
 
 /**
  * The type of the generated alert.
  */
-export type DonationAlertsMerchandiseSaleAlertType = 'merchandise-sale' | string;
+export type DonationAlertsMerchandiseSaleAlertType = 'merchandise-sale' | string
 
 /** @internal */
 export interface DonationAlertsMerchandiseSaleData {
-	id: number;
-	name: DonationAlertsMerchandiseSaleAlertType;
-	external_id: string;
-	username: string | null;
-	message: string | null;
-	amount: number;
-	currency: DonationAlertsOutputCurrency;
-	bought_amount: number;
-	created_at: string;
-	is_shown: 0 | 1;
-	shown_at: string | null;
+	id: number
+	name: DonationAlertsMerchandiseSaleAlertType
+	external_id: string
+	username: string | null
+	message: string | null
+	amount: number
+	currency: DonationAlertsOutputCurrency
+	bought_amount: number
+	created_at: string
+	is_shown: 0 | 1
+	shown_at: string | null
 }
 
 /**
  * Represents Donation Alerts merchandise sale alert as a plain JavaScript object.
  */
 export interface DonationAlertsMerchandiseSaleJson {
-	id: number;
-	name: DonationAlertsMerchandiseSaleAlertType;
-	externalId: string;
-	username: string | null;
-	message: string | null;
-	amount: number;
-	currency: DonationAlertsOutputCurrency;
-	boughtAmount: number;
-	creationDate: Date;
-	isShown: boolean;
-	showDate: Date | null;
+	id: number
+	name: DonationAlertsMerchandiseSaleAlertType
+	externalId: string
+	username: string | null
+	message: string | null
+	amount: number
+	currency: DonationAlertsOutputCurrency
+	boughtAmount: number
+	creationDate: Date
+	isShown: boolean
+	showDate: Date | null
 }
 
 /**
@@ -63,7 +58,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The alert ID as a number.
 	 */
 	public get id(): number {
-		return this[rawDataSymbol].id;
+		return this[rawDataSymbol].id
 	}
 
 	/**
@@ -72,7 +67,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns A string representing the alert type, e.g., `'merchandise-sale'`.
 	 */
 	public get name(): DonationAlertsMerchandiseSaleAlertType {
-		return this[rawDataSymbol].name;
+		return this[rawDataSymbol].name
 	}
 
 	/**
@@ -85,7 +80,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The external sale ID as a string.
 	 */
 	public get externalId(): string {
-		return this[rawDataSymbol].external_id;
+		return this[rawDataSymbol].external_id
 	}
 
 	/**
@@ -97,7 +92,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The customer's username as a string, or `null` if unknown.
 	 */
 	public get username(): string | null {
-		return this[rawDataSymbol].username;
+		return this[rawDataSymbol].username
 	}
 
 	/**
@@ -109,7 +104,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The customer's message as a string, or `null` if not provided.
 	 */
 	public get message(): string | null {
-		return this[rawDataSymbol].message;
+		return this[rawDataSymbol].message
 	}
 
 	/**
@@ -121,7 +116,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The total sale amount as a number.
 	 */
 	public get amount(): number {
-		return this[rawDataSymbol].amount;
+		return this[rawDataSymbol].amount
 	}
 
 	/**
@@ -133,7 +128,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns A string representing the currency code.
 	 */
 	public get currency(): DonationAlertsOutputCurrency {
-		return this[rawDataSymbol].currency;
+		return this[rawDataSymbol].currency
 	}
 
 	/**
@@ -142,7 +137,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns The number of purchased items as a number.
 	 */
 	public get boughtAmount(): number {
-		return this[rawDataSymbol].bought_amount;
+		return this[rawDataSymbol].bought_amount
 	}
 
 	/**
@@ -151,7 +146,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns `true` if the alert was shown; otherwise, `false`.
 	 */
 	public get isShown(): boolean {
-		return this[rawDataSymbol].is_shown === 1;
+		return this[rawDataSymbol].is_shown === 1
 	}
 
 	/**
@@ -160,7 +155,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 * @returns A `Date` object representing the creation date of the sale alert.
 	 */
 	public get creationDate(): Date {
-		return new Date(this[rawDataSymbol].created_at);
+		return new Date(this[rawDataSymbol].created_at)
 	}
 
 	/**
@@ -173,7 +168,7 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 	 */
 
 	public get showDate(): Date | null {
-		return mapNullable(this[rawDataSymbol].shown_at, (v: string) => new Date(v));
+		return mapNullable(this[rawDataSymbol].shown_at, (v: string) => new Date(v))
 	}
 
 	public override toJSON(): DonationAlertsMerchandiseSaleJson {
@@ -189,6 +184,6 @@ export class DonationAlertsMerchandiseSale extends DataObject<
 			creationDate: this.creationDate,
 			isShown: this.isShown,
 			showDate: this.showDate,
-		};
+		}
 	}
 }

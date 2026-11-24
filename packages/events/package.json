@@ -1,14 +1,9 @@
 {
 	"name": "@donation-alerts/events",
+	"type": "module",
 	"version": "5.0.0-next.0",
+	"packageManager": "pnpm@12.16.1",
 	"description": "Listen to various Donation Alerts events.",
-	"keywords": [
-		"donation-alerts",
-		"api",
-		"donations",
-		"tips",
-		"events"
-	],
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",
 	"homepage": "https://github.com/StimulCross/donation-alerts/tree/main/packages/events#readme",
@@ -17,56 +12,59 @@
 		"url": "git+https://github.com/StimulCross/donation-alerts.git",
 		"directory": "packages/events"
 	},
+	"keywords": [
+		"donation-alerts",
+		"api",
+		"donations",
+		"tips",
+		"events"
+	],
 	"publishConfig": {
 		"access": "public"
 	},
-	"engines": {
-		"node": ">=22.13.0"
-	},
-	"type": "module",
 	"sideEffects": false,
-	"main": "./lib/index.js",
-	"types": "./lib/index.d.ts",
 	"exports": {
 		".": {
 			"types": "./lib/index.d.ts",
 			"default": "./lib/index.js"
 		}
 	},
-	"packageManager": "pnpm@10.32.1",
-	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"rebuild": "pnpm run clean && pnpm run build",
-		"clean": "del-cli lib *.tsbuildinfo",
-		"lint": "eslint src",
-		"lint:fix": "eslint src --fix",
-		"format:check": "prettier --check src",
-		"format:fix": "prettier --write src",
-		"check-types": "tsc -p tsconfig.json --noEmit",
-		"test": "tsx --test \"tests/**/*.spec.ts\""
-	},
+	"main": "./lib/index.js",
+	"types": "./lib/index.d.ts",
 	"files": [
+		"!lib/**/*.d.ts.map",
+		"!lib/**/*.js.map",
 		"LICENSE",
 		"README.md",
-		"lib",
-		"!lib/**/*.d.ts.map",
-		"!lib/**/*.js.map"
+		"lib"
 	],
+	"engines": {
+		"node": ">=22.13.0"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"rebuild": "pnpm run clean && pnpm run build",
+		"clean": "del-cli lib *.tsbuildinfo",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"check-types": "tsc --noEmit -p tsconfig.json",
+		"test": "tsx --test \"tests/**/*.spec.ts\""
+	},
+	"peerDependencies": {
+		"@donation-alerts/api": "workspace:*"
+	},
 	"dependencies": {
 		"@d-fischer/isomorphic-ws": "^7.0.2",
 		"@d-fischer/typed-event-emitter": "^3.3.3",
 		"@donation-alerts/common": "workspace:*",
 		"@stimulcross/logger": "^8.0.0",
 		"centrifuge": "2.8.5",
-		"ws": "^8.19.0"
-	},
-	"peerDependencies": {
-		"@donation-alerts/api": "workspace:*"
+		"ws": "^8.23.0"
 	},
 	"devDependencies": {
 		"@donation-alerts/api": "workspace:*",
 		"@donation-alerts/eslint-configs": "workspace:*",
 		"@donation-alerts/typescript-config": "workspace:*",
-		"@types/ws": "^8.18.1"
+		"@types/ws": "^8.18.2"
 	}
 }

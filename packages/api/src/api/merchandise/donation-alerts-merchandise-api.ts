@@ -1,23 +1,15 @@
-import {
-	type DonationAlertsInputCurrency,
-	type DonationAlertsLocaleCode,
-	mapOptional,
-	ReadDocumentation,
-	type UserIdResolvable,
-} from '@donation-alerts/common';
-import {
-	DonationAlertsMerchandiseSale,
-	type DonationAlertsMerchandiseSaleData,
-} from './donation-alerts-merchandise-sale.js';
-import {
-	DonationAlertsMerchandiseUser,
-	type DonationAlertsMerchandiseUserData,
-} from './donation-alerts-merchandise-user.js';
-import { DonationAlertsMerchandise, type DonationAlertsMerchandiseData } from './donation-alerts-merchandise.js';
-import { type DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js';
-import { type DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js';
-import { createSha256SignatureFromParams } from '../../utils/create-sha256-signature-from-params.js';
-import { BaseApi } from '../base-api.js';
+import type { DonationAlertsInputCurrency, DonationAlertsLocaleCode, UserIdResolvable } from '@donation-alerts/common'
+import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
+import type { DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js'
+import type { DonationAlertsMerchandiseSaleData } from './donation-alerts-merchandise-sale.js'
+import type { DonationAlertsMerchandiseUserData } from './donation-alerts-merchandise-user.js'
+import type { DonationAlertsMerchandiseData } from './donation-alerts-merchandise.js'
+import { mapOptional, ReadDocumentation } from '@donation-alerts/common'
+import { createSha256SignatureFromParams } from '../../utils/create-sha256-signature-from-params.js'
+import { BaseApi } from '../base-api.js'
+import { DonationAlertsMerchandiseSale } from './donation-alerts-merchandise-sale.js'
+import { DonationAlertsMerchandiseUser } from './donation-alerts-merchandise-user.js'
+import { DonationAlertsMerchandise } from './donation-alerts-merchandise.js'
 
 /**
  * Title of the merchandise in different locales.
@@ -26,7 +18,7 @@ import { BaseApi } from '../base-api.js';
  * At minimum, a title for the `en_US` locale is required.
  */
 export interface DonationAlertsCreateMerchandiseTitleData extends Partial<Record<DonationAlertsLocaleCode, string>> {
-	en_US: string;
+	en_US: string
 }
 
 /**
@@ -36,12 +28,12 @@ export interface DonationAlertsCreateMerchandiseData {
 	/**
 	 * Merchant's ID on DonationAlerts.
 	 */
-	merchantIdentifier: string;
+	merchantIdentifier: string
 
 	/**
 	 * A unique, merchant-defined merchandise ID (maximum length: 16 characters).
 	 */
-	merchandiseIdentifier: string;
+	merchandiseIdentifier: string
 
 	/**
 	 * Localized titles for merchandise.
@@ -49,35 +41,35 @@ export interface DonationAlertsCreateMerchandiseData {
 	 * @remarks
 	 * At least `en_US` is required
 	 */
-	title: DonationAlertsCreateMerchandiseTitleData;
+	title: DonationAlertsCreateMerchandiseTitleData
 
 	/**
 	 * Whether the merchandise is available for purchase. Defaults to `false`.
 	 */
-	isActive?: boolean;
+	isActive?: boolean
 
 	/**
 	 * Determines if `priceService` and `priceUser` represent
 	 * percentages (`true`) or absolute values (`false`).
 	 */
-	isPercentage?: boolean;
+	isPercentage?: boolean
 
 	/**
 	 * The ISO 4217 currency code for the merchandise.
 	 *
 	 * All revenue values are calculated based on this currency.
 	 */
-	currency: DonationAlertsInputCurrency;
+	currency: DonationAlertsInputCurrency
 
 	/**
 	 * Revenue amount received by the streamer per sale.
 	 */
-	priceUser: number;
+	priceUser: number
 
 	/**
 	 * Revenue amount received by DonationAlerts per sale.
 	 */
-	priceService: number;
+	priceService: number
 
 	/**
 	 * URL to the merchandise web page.
@@ -86,23 +78,23 @@ export interface DonationAlertsCreateMerchandiseData {
 	 * This supports placeholders like `{user_id}` and `{merchandise_promocode}`,
 	 * which are replaced dynamically in the UI.
 	 */
-	url?: string;
+	url?: string
 
 	/**
 	 * URL to the merchandise's image (maximum length: 128 characters).
 	 */
-	imageUrl?: string;
+	imageUrl?: string
 
 	/**
 	 * Unix timestamp indicating when the merchandise becomes inactive.
 	 */
-	endTimestamp?: number;
+	endTimestamp?: number
 }
 
 /**
  * Data required to update existing merchandise.
  */
-export type DonationAlertsUpdateMerchandiseData = Partial<DonationAlertsCreateMerchandiseData>;
+export type DonationAlertsUpdateMerchandiseData = Partial<DonationAlertsCreateMerchandiseData>
 
 /**
  * Data structure for sending a merchandise sale alert.
@@ -111,42 +103,42 @@ export interface DonationAlertsSendMerchandiseSaleAlertData {
 	/**
 	 * A unique developer-generated ID for the sale (maximum length: 32 characters).
 	 */
-	externalId: string;
+	externalId: string
 
 	/**
 	 * Merchant's ID on DonationAlerts.
 	 */
-	merchantIdentifier: string;
+	merchantIdentifier: string
 
 	/**
 	 * The ID of the merchandise item sold.
 	 */
-	merchandiseIdentifier: string;
+	merchandiseIdentifier: string
 
 	/**
 	 * The total value of the sale.
 	 */
-	amount: number;
+	amount: number
 
 	/**
 	 * ISO 4217 currency code corresponding to the `amount`.
 	 */
-	currency: string;
+	currency: string
 
 	/**
 	 * Number of items purchased. Defaults to `1`.
 	 */
-	boughtAmount?: number;
+	boughtAmount?: number
 
 	/**
 	 * The customer's name.
 	 */
-	username?: string;
+	username?: string
 
 	/**
 	 * A message from the customer related to their purchase.
 	 */
-	message?: string;
+	message?: string
 }
 
 /**
@@ -184,9 +176,9 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		promocode: string,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandiseUser | null> {
-		const clientSecret = this._getClientSecret();
-		const formData = { promocode };
-		const signature = createSha256SignatureFromParams(formData, clientSecret);
+		const clientSecret = this._getClientSecret()
+		const formData = { promocode }
+		const signature = createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<
 			DonationAlertsResponseSingleData<DonationAlertsMerchandiseUserData | undefined>
@@ -199,9 +191,11 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 				formBody: { ...formData, signature },
 			},
 			requestOptions,
-		);
+		)
 
-		return response.data ? new DonationAlertsMerchandiseUser(response.data) : null;
+		return response.data
+			? new DonationAlertsMerchandiseUser(response.data)
+			: null
 	}
 
 	/**
@@ -223,22 +217,22 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		data: DonationAlertsCreateMerchandiseData,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandise> {
-		const clientSecret = this._getClientSecret();
+		const clientSecret = this._getClientSecret()
 		const formData = {
 			merchant_identifier: data.merchantIdentifier,
 			merchandise_identifier: data.merchandiseIdentifier,
 			title: data.title,
-			is_active: mapOptional(data.isActive, (v: boolean) => (v ? '1' : '0')),
-			is_percentage: mapOptional(data.isPercentage, (v: boolean) => (v ? '1' : '0')),
+			is_active: mapOptional(data.isActive, (v: boolean) => v ? '1' : '0'),
+			is_percentage: mapOptional(data.isPercentage, (v: boolean) => v ? '1' : '0'),
 			currency: data.currency,
 			price_user: data.priceUser,
 			price_service: data.priceService,
 			url: data.url,
 			img_url: data.imageUrl,
 			end_at_ts: data.endTimestamp,
-		};
+		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret);
+		const signature = createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -249,9 +243,9 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 				formBody: { ...formData, signature },
 			},
 			requestOptions,
-		);
+		)
 
-		return new DonationAlertsMerchandise(response.data);
+		return new DonationAlertsMerchandise(response.data)
 	}
 
 	/**
@@ -275,22 +269,22 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		data: DonationAlertsUpdateMerchandiseData,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandise> {
-		const clientSecret = this._getClientSecret();
+		const clientSecret = this._getClientSecret()
 		const formData = {
 			merchant_identifier: data.merchantIdentifier,
 			merchandise_identifier: data.merchandiseIdentifier,
 			title: data.title,
-			is_active: mapOptional(data.isActive, (v: boolean) => (v ? '1' : '0')),
-			is_percentage: mapOptional(data.isPercentage, (v: boolean) => (v ? '1' : '0')),
+			is_active: mapOptional(data.isActive, (v: boolean) => v ? '1' : '0'),
+			is_percentage: mapOptional(data.isPercentage, (v: boolean) => v ? '1' : '0'),
 			currency: data.currency,
 			price_user: data.priceUser,
 			price_service: data.priceService,
 			url: data.url,
 			img_url: data.imageUrl,
 			end_at_ts: data.endTimestamp,
-		};
+		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret);
+		const signature = createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -301,9 +295,9 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 				formBody: { ...formData, signature },
 			},
 			requestOptions,
-		);
+		)
 
-		return new DonationAlertsMerchandise(response.data);
+		return new DonationAlertsMerchandise(response.data)
 	}
 
 	/**
@@ -330,20 +324,20 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		data: DonationAlertsCreateMerchandiseData,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandise> {
-		const clientSecret = this._getClientSecret();
+		const clientSecret = this._getClientSecret()
 		const formData = {
 			title: data.title,
-			is_active: mapOptional(data.isActive, (v: boolean) => (v ? '1' : '0')),
-			is_percentage: mapOptional(data.isPercentage, (v: boolean) => (v ? '1' : '0')),
+			is_active: mapOptional(data.isActive, (v: boolean) => v ? '1' : '0'),
+			is_percentage: mapOptional(data.isPercentage, (v: boolean) => v ? '1' : '0'),
 			currency: data.currency,
 			price_user: data.priceUser,
 			price_service: data.priceService,
 			url: data.url,
 			img_url: data.imageUrl,
 			end_at_ts: data.endTimestamp,
-		};
+		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret);
+		const signature = createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -354,9 +348,9 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 				formBody: { ...formData, signature },
 			},
 			requestOptions,
-		);
+		)
 
-		return new DonationAlertsMerchandise(response.data);
+		return new DonationAlertsMerchandise(response.data)
 	}
 
 	/**
@@ -378,7 +372,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 		data: DonationAlertsSendMerchandiseSaleAlertData,
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<DonationAlertsMerchandiseSale> {
-		const clientSecret = this._getClientSecret();
+		const clientSecret = this._getClientSecret()
 		const formData = {
 			external_id: data.externalId,
 			merchant_identifier: data.merchantIdentifier,
@@ -388,9 +382,9 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 			boughtAmount: data.boughtAmount,
 			username: data.username,
 			message: data.message,
-		};
+		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret);
+		const signature = createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<
 			DonationAlertsResponseSingleData<DonationAlertsMerchandiseSaleData>
@@ -403,20 +397,20 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 				formBody: { ...formData, signature },
 			},
 			requestOptions,
-		);
+		)
 
-		return new DonationAlertsMerchandiseSale(response.data);
+		return new DonationAlertsMerchandiseSale(response.data)
 	}
 
 	private _getClientSecret(): string {
-		const { clientSecret } = this._apiClient.authProvider;
+		const { clientSecret } = this._apiClient.authProvider
 
 		if (!clientSecret) {
 			throw new Error(
 				'The used authentication provider does not have a client secret. Use RefreshingAuthProvider instead.',
-			);
+			)
 		}
 
-		return clientSecret;
+		return clientSecret
 	}
 }
