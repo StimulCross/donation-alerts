@@ -125,7 +125,7 @@ To instantiate a `RefreshingAuthProvider`, configure it with a [RefreshingAuthPr
 - **clientSecret** – Your Donation Alerts application's client secret.
 - **redirectUri** (optional) – Your application's redirect URI, used in the `addUserForCode` method to exchange an authorization code for an access token.
 - **scopes** (optional) – An array of scopes that all registering tokens must be valid for.
-- **storage** (optional) – A storage to store the user's tokens. Can be used to implement distributed storage (e.g., Redis-based). Defaults to in-memory store. This object must implement the [AuthStorage](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthStorage.html) interface.
+- **storage** (optional) – An adapter that stores user tokens. Defaults to in-memory storage. When multiple processes share an adapter backed by Redis or a similar service, implement both `acquireLock` and `releaseLock` to serialize token updates for each user across processes. See [AuthStorage](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthStorage.html).
 
 ```ts
 import { RefreshingAuthProvider } from '@donation-alerts/auth';
@@ -229,6 +229,8 @@ const authProvider = new RefreshingAuthProvider({
   ```
 
   Returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
+
+  When the stored scopes are known and a required scope is missing, the call throws `MissingScopeError` before contacting the token endpoint or changing the stored token.
 
 - **refreshAccessTokenForUser**
 

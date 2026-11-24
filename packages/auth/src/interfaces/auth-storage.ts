@@ -4,6 +4,9 @@ import type { AccessToken } from './access-token.js'
  * An abstraction over a storage mechanism for access tokens.
  *
  * This storage is used by the {@link RefreshingAuthProvider} to store access tokens.
+ *
+ * Implement both lock methods to coordinate token writes and refreshes across providers that share this storage.
+ * With neither method, each provider serializes these operations within its own instance.
  */
 export interface AuthStorage {
 	/**
@@ -49,7 +52,7 @@ export interface AuthStorage {
 	destroy?: () => Promise<void>
 
 	/**
-	 * Acquires a lock to prevent concurrent access to the storage.
+	 * Waits for and acquires an exclusive lock for the given user ID.
 	 */
 	acquireLock?: (userId: number) => Promise<void>
 

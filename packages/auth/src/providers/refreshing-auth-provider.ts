@@ -50,7 +50,8 @@ export interface RefreshingAuthProviderConfig {
 	 *
 	 * By default, an in-memory storage adapter is used.
 	 *
-	 * If your application is multi-process, you should implement a shared storage adapter such as Redis.
+	 * To serialize token updates across processes, use a shared adapter such as Redis that implements
+	 * both {@link AuthStorage.acquireLock} and {@link AuthStorage.releaseLock} with a shared per-user lock.
 	 */
 	storage?: AuthStorage
 }
@@ -62,9 +63,13 @@ export interface RefreshingAuthProviderConfig {
 export class RefreshingAuthProvider extends EventEmitter implements AuthProvider {
 	private readonly _config: RefreshingAuthProviderConfig
 	private readonly _storage: AuthStorage
+	private readonly _pendingUserOperations = new Map<number, Promise<void>>()
 
 	/**
 	 * Fires when a user's token is successfully refreshed.
+	 *
+	 * Listeners run synchronously after the token is stored and the user lock is released.
+	 * An exception from a listener rejects the caller's promise.
 	 *
 	 * @param userId The ID of the user whose token was refreshed.
 	 * @param token The updated {@link AccessToken} object.
@@ -84,6 +89,12 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 
 		this._config = config
 		this._storage = config.storage ?? new MemoryAuthStorageAdapter()
+
+		const hasAcquireLock = typeof this._storage.acquireLock === 'function'
+		const hasReleaseLock = typeof this._storage.releaseLock === 'function'
+
+		if (hasAcquireLock !== hasReleaseLock)
+			throw new Error('Auth storage must implement acquireLock and releaseLock together')
 	}
 
 	public get clientId(): string {
@@ -120,9 +131,9 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		if (token.scopes)
 			compareScopes(token.scopes, this._config.scopes, userId)
 
-		await this._storage.set(userId, token)
+		await this._withUserLock(userId, async () => await this._storage.set(userId, token))
 
-		return { userId, ...token }
+		return { ...token, userId }
 	}
 
 	/**
@@ -143,9 +154,10 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 				this._config.clientId,
 				this._config.clientSecret,
 				accessToken.refreshToken,
-				this._config.scopes,
+				accessToken.scopes ?? this._config.scopes,
 			)
 
+			accessToken.scopes = token.scopes
 			isTokenRefreshed = true
 		}
 
@@ -202,10 +214,13 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 	/**
 	 * Removes a user from this provider.
 	 *
+	 * An in-progress token refresh for this user completes before the token is removed.
+	 *
 	 * @param user The ID of the user to remove.
 	 */
 	public async removeUser(user: UserIdResolvable): Promise<void> {
-		await this._storage.delete(extractUserId(user))
+		const userId = extractUserId(user)
+		await this._withUserLock(userId, async () => await this._storage.delete(userId))
 	}
 
 	public async getScopesForUser(user: UserIdResolvable): Promise<string[]> {
@@ -222,6 +237,14 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		return token.scopes ?? []
 	}
 
+	/**
+	 * Returns the user's access token and refreshes it if expired.
+	 *
+	 * When the stored scopes are known, missing required scopes cause a {@link MissingScopeError} before refresh.
+	 *
+	 * @param user The ID of the registered user.
+	 * @param scopes The scopes required for the operation.
+	 */
 	public async getAccessTokenForUser(user: UserIdResolvable, scopes?: string[]): Promise<AccessTokenWithUserId> {
 		const userId = extractUserId(user)
 		const currentToken = await this._storage.get(userId)
@@ -240,50 +263,75 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 			return { ...currentToken, userId }
 		}
 
-		return await this._refreshWithLock(userId, scopes)
+		return await this._refreshUserToken(userId, scopes)
 	}
 
 	/**
 	 * Forces a token refresh for the specified user and updates the provider's registry accordingly.
 	 *
-	 * @param user The ID of the user to add.
+	 * @param user The ID of the user to refresh the token for.
 	 *
 	 * @throws {@link UnregisteredUserError} if the user is not registered in this provider.
 	 * @throws {@link InvalidTokenError} if the refresh token is missing or invalid.
-	 * @throws {@link MissingScopeError} if the token does not match the required scopes.
 	 */
 	public async refreshAccessTokenForUser(user: UserIdResolvable): Promise<AccessTokenWithUserId> {
 		const userId = extractUserId(user)
 
-		return await this._refreshWithLock(userId, undefined, true)
+		return await this._refreshUserToken(userId, undefined, true)
 	}
 
-	private async _refreshWithLock(
+	private async _withUserLock<T>(userId: number, operation: () => Promise<T>): Promise<T> {
+		const storage = this._storage
+
+		if (typeof storage.acquireLock === 'function' && typeof storage.releaseLock === 'function') {
+			await storage.acquireLock(userId)
+
+			try {
+				return await operation()
+			}
+			finally {
+				await storage.releaseLock(userId)
+			}
+		}
+
+		const previous = this._pendingUserOperations.get(userId)
+		const { promise, resolve } = Promise.withResolvers<void>()
+		this._pendingUserOperations.set(userId, promise)
+		await previous
+
+		try {
+			return await operation()
+		}
+		finally {
+			if (this._pendingUserOperations.get(userId) === promise)
+				this._pendingUserOperations.delete(userId)
+
+			resolve()
+		}
+	}
+
+	private async _refreshUserToken(
 		userId: number,
 		scopes?: string[],
 		forceRefresh = false,
 	): Promise<AccessTokenWithUserId> {
-		if (this._storage.acquireLock)
-			await this._storage.acquireLock(userId)
+		const { token, isRefreshed } = await this._withUserLock(userId, async () => {
+			const currentToken = await this._storage.get(userId)
 
-		try {
-			const token = await this._storage.get(userId)
-
-			if (!token) {
+			if (!currentToken) {
 				throw new UnregisteredUserError(
 					userId,
 					`User "${userId}" was not found in the authentication provider. Please add the user first by using one of the following methods: "addUser", "addUserForToken", or "addUserForCode".`,
 				)
 			}
 
-			if (!forceRefresh && token.accessToken && !isAccessTokenExpired(token)) {
-				if (token.scopes)
-					compareScopes(token.scopes, scopes, userId)
+			if (currentToken.scopes)
+				compareScopes(currentToken.scopes, scopes, userId)
 
-				return { ...token, userId }
-			}
+			if (!forceRefresh && currentToken.accessToken && !isAccessTokenExpired(currentToken))
+				return { token: currentToken, isRefreshed: false }
 
-			if (!token.refreshToken) {
+			if (!currentToken.refreshToken) {
 				throw new InvalidTokenError(
 					userId,
 					`Unable to refresh access token for user "${userId}". Refresh token is not specified.`,
@@ -293,40 +341,36 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 			const newToken = await refreshAccessToken(
 				this._config.clientId,
 				this._config.clientSecret,
-				token.refreshToken,
+				currentToken.refreshToken,
+				currentToken.scopes,
 			)
 
-			const tokenToStore: AccessToken = {
-				...newToken,
-				scopes: token.scopes,
-			}
+			const refreshedToken: AccessToken = { ...newToken, scopes: currentToken.scopes }
+			await this._storage.set(userId, refreshedToken)
 
-			await this._storage.set(userId, tokenToStore)
-			this.emit(this.onRefresh, userId, tokenToStore)
+			return { token: refreshedToken, isRefreshed: true }
+		})
 
-			if (tokenToStore.scopes)
-				compareScopes(tokenToStore.scopes, scopes, userId)
+		if (isRefreshed)
+			this.emit(this.onRefresh, userId, token)
 
-			return { ...tokenToStore, userId }
-		}
-		finally {
-			if (this._storage.releaseLock)
-				await this._storage.releaseLock(userId)
-		}
+		return { ...token, userId }
 	}
 
 	private _validateToken(token: AccessToken, userId?: number): void {
+		const owner = userId === undefined ? '' : ` of user "${userId}"`
+
 		if (!token.accessToken) {
 			throw new InvalidTokenError(
 				userId ?? null,
-				`The access token of user "${userId}" is invalid. Make sure it's a non-empty string.`,
+				`The access token${owner} is invalid. Make sure it's a non-empty string.`,
 			)
 		}
 
 		if (!token.refreshToken) {
 			throw new InvalidTokenError(
 				userId ?? null,
-				`The refresh token of user "${userId}" is invalid. Make sure it's a non-empty string.`,
+				`The refresh token${owner} is invalid. Make sure it's a non-empty string.`,
 			)
 		}
 	}

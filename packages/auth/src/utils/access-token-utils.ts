@@ -1,16 +1,22 @@
 import type { AccessToken } from '../interfaces/access-token.js'
 import { callDonationAlertsApi } from '@donation-alerts/api-call'
+import { InvalidTokenError } from '../errors/invalid-token.error.js'
 
 interface AccessTokenData {
 	access_token: string
-	refresh_token: string
+	refresh_token?: string
 	expires_in: number
 }
 
-function createAccessTokenFromData(data: AccessTokenData): AccessToken {
+function createAccessTokenFromData(data: AccessTokenData, previousRefreshToken?: string): AccessToken {
+	const refreshToken = data.refresh_token ?? previousRefreshToken
+
+	if (!refreshToken)
+		throw new InvalidTokenError(null, 'The token endpoint did not provide a refresh token.')
+
 	return {
 		accessToken: data.access_token,
-		refreshToken: data.refresh_token,
+		refreshToken,
 		expiresIn: data.expires_in,
 		obtainmentTimestamp: Date.now(),
 	}
@@ -73,6 +79,7 @@ export function isAccessTokenExpired(token: AccessToken): boolean {
  * @returns A promise resolving to an {@link AccessToken} object.
  *
  * @throws {@link HttpError} If an error occurs during the request, such as invalid credentials.
+ * @throws {@link InvalidTokenError} If the token response omits the refresh token.
  *
  * @example
  * ```ts
@@ -100,7 +107,7 @@ export async function getAccessToken(
 		await callDonationAlertsApi<AccessTokenData>({
 			type: 'auth',
 			url: 'token',
-			method: 'GET',
+			method: 'POST',
 			formBody: {
 				grant_type: 'authorization_code',
 				client_id: clientId,
@@ -162,9 +169,10 @@ export async function refreshAccessToken(
 				refresh_token: refreshToken,
 				client_id: clientId,
 				client_secret: clientSecret,
-				scope: scopes,
+				scope: scopes.length > 0 ? scopes.join(' ') : undefined,
 			},
 			auth: false,
 		}),
+		refreshToken,
 	)
 }
