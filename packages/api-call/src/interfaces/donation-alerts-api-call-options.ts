@@ -80,11 +80,10 @@ export interface DonationAlertsApiCallOptions {
 	jsonBody?: object
 
 	/**
-	 * The form URL encoded body to send with the API call.
+	 * The fields to send as an `application/x-www-form-urlencoded` request body.
 	 *
 	 * @remarks
-	 * This is similar to `jsonBody`, but the body is URL-encoded instead of JSON. It's used
-	 * for `application/x-www-form-urlencoded` content type.
+	 * Use this with methods that allow a request body. For `GET` requests, use `query`.
 	 */
 	formBody?: object
 
