@@ -156,9 +156,6 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 
 		const userId = user.data.id
 
-		if (accessToken.scopes)
-			compareScopes(accessToken.scopes, this._config.scopes, userId)
-
 		await this.addUser(userId, accessToken)
 
 		if (isTokenRefreshed)
@@ -195,9 +192,6 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		)
 
 		token.scopes = scopes
-
-		if (token.scopes)
-			compareScopes(token.scopes, this._config.scopes, user.data.id)
 
 		await this.addUser(user.data.id, token)
 		this.emit(this.onRefresh, user.data.id, token)
