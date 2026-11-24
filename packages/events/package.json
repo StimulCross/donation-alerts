@@ -21,7 +21,7 @@
 		"access": "public"
 	},
 	"engines": {
-		"node": ">=20"
+		"node": ">=22.13.0"
 	},
 	"type": "module",
 	"sideEffects": false,
