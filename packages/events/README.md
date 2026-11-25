@@ -24,280 +24,63 @@ pnpm add @donation-alerts/events @donation-alerts/api
 
 ## Usage
 
-### Event Clients
-
-There are two primary clients to listen to events:
-
-1. **[UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html)**: A client designed for a single user.
-2. **[EventsClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html)**: A multi-user client that internally creates a `UserEventsClient` for each user added.
-
-Before subscribing to events, you need an instance of [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html). Refer to the [ApiClient documentation](https://stimulcross.github.io/donation-alerts/modules/api.html) for setup details.
-
----
-
-### Creating a Single-User Client
-
-To create an instance of `UserEventsClient`, provide a [UserEventsClientConfig](https://stimulcross.github.io/donation-alerts/interfaces/events.UserEventsClientConfig.html) object to its constructor.
+Create an [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html) and pass it to an [EventsClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html). Register each user with the API client's authentication provider and grant the scopes required by their channels.
 
 ```ts
-import { ApiClient } from '@donation-alerts/api';
-import { UserEventsClient } from '@donation-alerts/events';
+import { EventsClient } from '@donation-alerts/events'
 
-const userId = 123456789;
-const apiClient = new ApiClient({
-	//...
-});
-
-const userEventsClient = new UserEventsClient({
-	user: userId,
-	apiClient: apiClient,
-});
+const eventsClient = new EventsClient({ apiClient })
+const userId = 123456789
+const userEventsClient = eventsClient.addUser(userId)
 ```
 
-#### Listening to events
+### Channel subscriptions
 
-After creating a `UserEventsClient` instance, you can now listen to events of your choice.
+Use `subscribe` with `donation`, `goalUpdate`, or `pollUpdate`. The client connects as needed. The promise resolves to an `EventSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
 
 ```ts
-import {
-	DonationAlertsDonationEvent,
-	DonationAlertsGoalUpdateEvent,
-	DonationAlertsPollUpdateEvent,
-} from '@donation-alerts/events';
+const donations = await userEventsClient.subscribe('donation', event => {
+	console.log('New donation received', event)
+})
 
-// Listening to donations
-const donationsListener = userEventsClient.onDonation((evt: DonationAlertsDonationEvent) => {
-	console.log('New donation received:', evt);
-});
+const goals = await eventsClient.subscribe(userId, 'goalUpdate', event => {
+	console.log('Goal updated', event)
+})
 
-// Listening to goal updates
-const goalUpdatesListener = userEventsClient.onGoalUpdate((evt: DonationAlertsGoalUpdateEvent) => {
-	console.log('Goal updated:', evt);
-});
+const polls = await eventsClient.subscribe(userId, 'pollUpdate', event => {
+	console.log('Poll updated', event)
+})
 
-// Listening to poll updates
-const pollUpdatesListener = userEventsClient.onPollUpdate((evt: DonationAlertsPollUpdateEvent) => {
-	console.log('Poll updated:', evt);
-});
+await donations.unsubscribe()
 ```
 
-Each of the methods above returns an [EventsListener](https://stimulcross.github.io/donation-alerts/classes/events.EventsListener.html) instance.
+Call `unsubscribe()` on each subscription to remove its callback. When the last subscription for a user is removed, their connection closes. The user remains registered and can subscribe again.
 
-For detailed information on event data structures, refer to the documentation pages of the respective event classes:
+### Connection management
 
-- [DonationAlertsDonationEvent](https://stimulcross.github.io/donation-alerts/classes/events.DonationAlertsDonationEvent.html)
-- [DonationAlertsGoalUpdateEvent](https://stimulcross.github.io/donation-alerts/classes/events.DonationAlertsGoalUpdateEvent.html)
-- [DonationAlertsPollUpdateEvent](https://stimulcross.github.io/donation-alerts/classes/events.DonationAlertsPollUpdateEvent.html)
+Call `userEventsClient.connect()` to establish the WebSocket connection explicitly. Call `disconnect()` to close it and cancel unconfirmed subscriptions. A subsequent `connect()` restores confirmed subscriptions. `reconnect()` performs both operations in sequence. To close subscriptions permanently, pass `{ removeSubscriptions: true }` to `disconnect()` or `reconnect()`.
 
----
+`subscription.isSubscribed` reports whether the connection and channel are active. `subscription.isClosed` reports whether the subscription has been removed permanently.
 
-#### Removing Event Listeners
+Use `getUserClient(userId)` for an optional lookup or `requireUserClient(userId)` when the user must be registered. `removeUser(userId)` disposes the user's client, removes their subscriptions and listeners, and unregisters the user. Call `removeAllUsers()` to dispose all registered clients.
 
-If you no longer require a listener, you can remove it in one of two ways.
+### Connection events
 
-- Using the `EventsListener` instance:
-
-  ```ts
-  await donationsListener.remove();
-  ```
-
-- Using the `removeEventsListener` method of the `UserEventsClient`:
-
-  ```ts
-  await userEventsClient.removeEventsListener(donationsListener);
-  ```
-
-> [!IMPORTANT]
-> The user being listened to **must be added** to the [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html) provided to the [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html), and their access token must include the necessary scopes for subscribing to private channels.
-
-#### Connection Management
-
-The client automatically manages its connection to the Donation Alerts Centrifugo server. A connection is established when you create the first listener, and it is automatically closed once all listeners are removed.
-
-You can also manually manage the connection state by using [connect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#connect), [disconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#disconnect), or [reconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#reconnect) methods of the `UserEventsClient` instance.
-
-- **[disconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#disconnect)** - Closes the connection to the server. After calling `disconnect`, the client will **not attempt to reconnect automatically**.
-
-  The method accepts an optional `removeListeners` argument (boolean).
-
-  If `removeListeners` is set to `true`, all event listeners will be permanently removed.
-  If omitted or set to `false` (default), the client retains the listeners and is able to restore them during the next connection attempt.
-
-  ```ts
-  // Disconnect and remove all listeners.
-  await userEventsClient.disconnect(true);
-  ```
-
-- **[connect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#connect)** - Establishes a connection to the Donation Alerts Centrifugo server. If listeners were retained during a previous disconnection, this method can restore them automatically.
-
-  The method accepts an optional `restoreExistingListeners` argument (boolean).
-  When `restoreExistingListeners` is `true` (default), previously stored listeners are restored automatically.
-  Pass `false` to skip restoring listeners.
-
-  ```ts
-  // Reconnect and restore all listeners.
-  await userEventsClient.connect(true);
-  ```
-
-- **[reconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#reconnect)** - This method performs both `disconnect` and `connect` operations in sequence.
-
-  The method accepts an optional `removeListeners` argument (boolean):
-  When `removeListeners` is `false` (default), the client restores all listeners after reconnection.
-  If `true`, all listeners are removed during the disconnection step.
-
-  The client uses a **persistent connection** and automatically handles unplanned disconnections (e.g., network issues). Reconnection attempts follow an **exponential backoff strategy**:
-  The first reconnection attempt happens immediately.
-  The maximum interval between attempts is capped at 30 seconds.
-
-  ```ts
-  // Reconnect and restore listeners.
-  await userEventsClient.reconnect();
-  // Reconnect and remove all listeners.
-  await userEventsClient.reconnect(true);
-  ```
-
----
-
-#### Connection Events
-
-You can monitor the connection status by subscribing to [onConnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#onConnect) and [onDisconnect](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html#onDisconnect) callbacks.
-
-- **onConnect**: Triggered whenever a connection to the server is established.
-
-  ```ts
-  userEventsClient.onConnect(() => {
-    console.log('Connection established!');
-  });
-  ```
-
-- **onDisconnect**: Triggered whenever the client disconnects from the server. The callback provides two arguments:
-  - `reason`: A string describing the reason for the disconnection.
-  - `reconnect`: A boolean indicating whether the client will attempt to reconnect automatically.
-
-  ```ts
-  userEventsClient.onDisconnect((reason: string, reconnect: boolean) => {
-    console.log(`Disconnected: ${reason}`);
-    console.log(`Will attempt to reconnect: ${reconnect}`);
-  });
-  ```
-
-These callbacks allow fine-grained control over the connection state. Use them as needed to handle both planned and unexpected disconnection events.
-
-### Creating a Multiple-User Client
-
-When you need to listen to events for multiple users, use the [EventsClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html). This client simplifies managing events across different users. To create an `EventsClient` instance, provide an `ApiClient` through the [EventsClientConfig](https://stimulcross.github.io/donation-alerts/interfaces/events.EventsClientConfig.html).
+Register local connection listeners with `on`. Call the returned function to remove that registration. You can also remove the most recent registration of a callback with `off(event, callback)`.
 
 ```ts
-import { ApiClient } from '@donation-alerts/api';
-import { EventsClient } from '@donation-alerts/events';
+const stopListening = eventsClient.on('connect', userId => {
+	console.log(`User ${userId} connected`)
+})
 
-const apiClient = new ApiClient({
-	// Provide your ApiClient configuration here
-});
+userEventsClient.on('disconnect', (reason, willReconnect) => {
+	console.log('Disconnected', reason, willReconnect)
+})
 
-const eventsClient = new EventsClient({
-	apiClient: apiClient,
-});
+stopListening()
 ```
 
-#### Managing Users
-
-Once you have an `EventsClient` instance, you must add users to it in order to start listening to their events.
-
-- **[addUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#addUser)** - Registers a user in the `EventsClient`. If the user is already registered, an error will be thrown.
-
-  ```ts
-  import { UserEventsClient } from '@donation-alerts/events';
-
-  const userId = 123456789;
-  const userEventsClient = eventsClient.addUser(userId);
-  ```
-
-  Returns a [UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html) instance for the user.
-
-- **[hasUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#hasUser)** - Checks whether a specific user is already added to the client.
-
-  ```ts
-  const userId = 123456789;
-  const hasUser = eventsClient.hasUser(userId);
-  ```
-
-  Returns `boolean`.
-
-- **[removeUser](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#removeUser)** - Unsubscribes the client from this user's channels and closes the connection before removing the user from the client. This method does nothing if the user is not registered.
-
-  ```ts
-  const userId = 123456789;
-  eventsClient.removeUser(userId);
-  ```
-
-- **[getUserClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html#getUserClient)** - Retrieves the [UserEventsClient](https://stimulcross.github.io/donation-alerts/classes/events.UserEventsClient.html) instance for a specific user.
-
-  ```ts
-  const userId = 123456789;
-  const userEventsClient = eventsClient.getUserClient(userId);
-  ```
-
----
-
-#### Listening to Events
-
-Creating listeners for events in `EventsClient` is similar to `UserEventsClient`, with the additional requirement of specifying a user ID.
-
-```ts
-import {
-	DonationAlertsDonationEvent,
-	DonationAlertsGoalUpdateEvent,
-	DonationAlertsPollUpdateEvent,
-} from '@donation-alerts/events';
-
-const userId = 123456789;
-
-// Listening to donations for a user
-const donationsListener = eventsClient.onDonation(userId, (evt: DonationAlertsDonationEvent) => {
-	console.log(`Donation event for user ${userId}: `, evt);
-});
-
-// Listening to goal updates for a user
-const goalUpdatesListener = eventsClient.onGoalUpdate(userId, (evt: DonationAlertsGoalUpdateEvent) => {
-	console.log(`Goal update event for user ${userId}: `, evt);
-});
-
-// Listening to poll updates for a user
-const pollUpdatesListener = eventsClient.onPollUpdate(userId, (evt: DonationAlertsPollUpdateEvent) => {
-	console.log(`Poll update event for user ${userId}: `, evt);
-});
-```
-
-These methods return an `EventsListener` instance. You can remove these listeners by using the `remove` method:
-
-```ts
-await donationsListener.remove();
-```
-
-If you remove all listeners for a specific user, the connection for that user will be closed. However, the `UserEventsClient` instance for the user will not be removed from the `EventsClient`. This means you can restore the connection at a later time.
-
-`EventsClient` also allows you to listen to connection events:
-
----
-
-#### Connection Events
-
-The `EventsClient` also supports listening to user-specific connection states. This can be helpful for managing user-specific workflows.
-
-```ts
-// Listening for connection establishment
-eventsClient.onConnect((userId: number) => {
-	console.log(`User ${userId} successfully connected.`);
-});
-
-// Listening for disconnections
-eventsClient.onDisconnect((userId: number, reason: string, reconnect: boolean) => {
-	console.log(`User ${userId} disconnected. Reason: ${reason}. Will reconnect: ${reconnect}`);
-});
-```
-
----
+The multi-user `disconnect` event includes the user ID before the reason and reconnect flag. The single-user `connect` event takes no arguments. The client logs listener exceptions and rejected promises and continues dispatching.
 
 ### Serialization
 
@@ -313,9 +96,9 @@ Also, each data instance retains the original event data received from the Donat
 ```ts
 import { getRawData } from '@donation-alerts/common';
 
-const donationsListener = userEventsClient.onDonation((evt: DonationAlertsDonationEvent) => {
-	console.log(evt);
-});
+await userEventsClient.subscribe('donation', event => {
+	console.log(getRawData(event))
+})
 ```
 
 At the time of writing, the output resembles the following structure:

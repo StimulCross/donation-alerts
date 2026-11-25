@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EventsClient } from '../src/index.js'
+import { ClientDisposedError, EventsClient, UserAlreadyRegisteredError, UserNotRegisteredError } from '../src/index.js'
 import {
 	createTestApiClient,
 	DONATION_CHANNEL,
@@ -24,7 +24,7 @@ describe('EventsClient subscriptions', () => {
 		})
 
 		events = new EventsClient({
-			logger: { minLevel: 'fatal' },
+			loggerOptions: { minLevel: 'fatal' },
 			apiClient: createTestApiClient(),
 		})
 
@@ -41,15 +41,83 @@ describe('EventsClient subscriptions', () => {
 		const original = events.getUserClient(USER_ID)
 		const user = { id: String(USER_ID) }
 
-		expect(() => events.addUser(user)).toThrow('already registered')
+		expect(() => events.addUser(user)).toThrow(UserAlreadyRegisteredError)
 		expect(events.getUserClient(user)).toBe(original)
 
 		await events.removeUser(user)
 
 		expect(events.hasUser(user)).toBe(false)
-		await expect(events.onDonation(user, vi.fn())).rejects.toThrow('is not registered')
+		expect(events.getUserClient(user)).toBeUndefined()
+		expect(() => events.requireUserClient(user)).toThrow(UserNotRegisteredError)
+		await expect(events.subscribe(user, 'donation', vi.fn())).rejects.toThrow('is not registered')
 		expect(events.addUser(user)).not.toBe(original)
 		expect(TestSocket.connections).toHaveLength(0)
+	})
+
+	it('should forward connection events and clear the removed user client listeners', async () => {
+		vi.stubGlobal('fetch', () => getSocketTokenResponse())
+		const client = events.requireUserClient(USER_ID)
+		const connected = vi.fn()
+		const disconnected = vi.fn()
+		const userConnected = vi.fn()
+		const userDisconnected = vi.fn()
+
+		events.on('connect', () => {
+			throw new Error('connection listener failed')
+		})
+
+		const subscription = events.on('connect', connected)
+		events.on('disconnect', disconnected)
+		client.on('connect', userConnected)
+		client.on('disconnect', userDisconnected)
+
+		try {
+			await client.connect()
+			expect(connected).toHaveBeenCalledExactlyOnceWith(USER_ID)
+			expect(userConnected).toHaveBeenCalledExactlyOnceWith()
+
+			await events.removeUser(USER_ID)
+			expect(disconnected).toHaveBeenCalledExactlyOnceWith(USER_ID, expect.any(String), false)
+			expect(userDisconnected).toHaveBeenCalledExactlyOnceWith(expect.any(String), false)
+
+			expect(client.isDisposed).toBe(true)
+			await expect(client.connect()).rejects.toThrow(ClientDisposedError)
+			await expect(client.reconnect()).rejects.toThrow(ClientDisposedError)
+			await expect(client.subscribe('donation', vi.fn())).rejects.toThrow(ClientDisposedError)
+			expect(() => client.on('connect', vi.fn())).toThrow(ClientDisposedError)
+			await client.disconnect()
+			expect(connected).toHaveBeenCalledTimes(1)
+			expect(disconnected).toHaveBeenCalledTimes(1)
+			expect(userConnected).toHaveBeenCalledTimes(1)
+			expect(userDisconnected).toHaveBeenCalledTimes(1)
+
+			subscription()
+			await events.addUser(USER_ID).connect()
+			expect(connected).toHaveBeenCalledTimes(1)
+		}
+		finally {
+			await client.dispose()
+		}
+	})
+
+	it('should unregister directly disposed clients and dispose all remaining users', async () => {
+		vi.stubGlobal('fetch', () => getSocketTokenResponse())
+		const original = events.requireUserClient(USER_ID)
+		await original.dispose()
+		expect(events.hasUser(USER_ID)).toBe(false)
+		expect(await events.removeUser(USER_ID)).toBe(false)
+
+		const replacement = events.addUser(USER_ID)
+		const other = events.addUser(USER_ID + 1)
+		await Promise.all([replacement.connect(), other.connect()])
+		await original.dispose()
+		expect([...events.clients()]).toEqual([replacement, other])
+
+		await events.removeAllUsers()
+		expect([...events.clients()]).toEqual([])
+		expect(replacement.isDisposed).toBe(true)
+		expect(other.isDisposed).toBe(true)
+		expect(TestSocket.connections.every(socket => socket.isClosed)).toBe(true)
 	})
 
 	it('should cancel a subscription when the user is removed while the socket token request is pending', async () => {
@@ -62,13 +130,13 @@ describe('EventsClient subscriptions', () => {
 			return await response.promise
 		})
 
-		const listener = events.onDonation(USER_ID, vi.fn())
-		const result = expect(listener).rejects.toMatchObject({ name: 'AbortError' })
+		const listener = events.subscribe(USER_ID, 'donation', vi.fn())
+		const result = expect(listener).rejects.toMatchObject({ name: 'ConnectionError' })
 		await requestStarted.promise
 		await events.removeUser(USER_ID)
-		response.resolve(getSocketTokenResponse())
 
 		await result
+		response.resolve(getSocketTokenResponse())
 		expect(events.hasUser(USER_ID)).toBe(false)
 		expect(TestSocket.connections).toHaveLength(0)
 	})
@@ -76,8 +144,8 @@ describe('EventsClient subscriptions', () => {
 	it('should close a socket that is still connecting when the user is removed', async () => {
 		TestSocket.shouldOpen = false
 		vi.stubGlobal('fetch', () => getSocketTokenResponse())
-		const listener = events.onDonation(USER_ID, vi.fn())
-		const result = expect(listener).rejects.toMatchObject({ name: 'AbortError' })
+		const listener = events.subscribe(USER_ID, 'donation', vi.fn())
+		const result = expect(listener).rejects.toMatchObject({ name: 'ConnectionError' })
 
 		await vi.waitFor(() => expect(TestSocket.connections).toHaveLength(1))
 		await events.removeUser(USER_ID)
@@ -90,7 +158,7 @@ describe('EventsClient subscriptions', () => {
 		vi.useFakeTimers()
 		TestSocket.shouldOpen = false
 		vi.stubGlobal('fetch', () => getSocketTokenResponse())
-		const listener = events.onDonation(USER_ID, vi.fn())
+		const listener = events.subscribe(USER_ID, 'donation', vi.fn())
 		const result = expect(listener).rejects.toThrow('Could not connect')
 
 		await vi.advanceTimersByTimeAsync(10_000)
@@ -115,8 +183,8 @@ describe('EventsClient subscriptions', () => {
 			return await response.promise
 		})
 
-		const listener = events.onDonation(USER_ID, vi.fn())
-		const result = expect(listener).rejects.toMatchObject({ name: 'AbortError' })
+		const listener = events.subscribe(USER_ID, 'donation', vi.fn())
+		const result = expect(listener).rejects.toMatchObject({ name: 'ConnectionError' })
 		const signal = await requestStarted.promise
 
 		await events.removeUser(USER_ID)
@@ -141,14 +209,14 @@ describe('EventsClient subscriptions', () => {
 			return isAuthorized ? getChannelTokenResponse() : new Response(null, { status: 403 })
 		})
 
-		await expect(events.onDonation(USER_ID, vi.fn())).rejects.toThrow('authorization request failed')
-		expect(events.getUserClient(USER_ID).isConnected).toBe(false)
+		await expect(events.subscribe(USER_ID, 'donation', vi.fn())).rejects.toThrow('authorization request failed')
+		expect(events.requireUserClient(USER_ID).isConnected).toBe(false)
 		expect(TestSocket.connections[0].isClosed).toBe(true)
 
 		isAuthorized = true
-		const listener = await events.onDonation(USER_ID, vi.fn())
+		const listener = await events.subscribe(USER_ID, 'donation', vi.fn())
 		expect(listener.channel).toBe(DONATION_CHANNEL)
-		expect(events.getUserClient(USER_ID).isConnected).toBe(true)
+		expect(events.requireUserClient(USER_ID).isConnected).toBe(true)
 	})
 
 	it('should share a connection and remove handlers independently, including across reconnection', async () => {
@@ -164,8 +232,8 @@ describe('EventsClient subscriptions', () => {
 		const secondCallback = vi.fn()
 
 		const [first, second] = await Promise.all([
-			events.onDonation(USER_ID, firstCallback),
-			events.onDonation(USER_ID, secondCallback),
+			events.subscribe(USER_ID, 'donation', firstCallback),
+			events.subscribe(USER_ID, 'donation', secondCallback),
 		])
 
 		expect(TestSocket.connections).toHaveLength(1)
@@ -178,14 +246,14 @@ describe('EventsClient subscriptions', () => {
 			expect(secondCallback).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 100 }))
 		})
 
-		await first.remove()
-		await first.remove()
+		await first.unsubscribe()
+		await first.unsubscribe()
 		expect(socket.isClosed).toBe(false)
 		socket.publishDonation(101)
 		await vi.waitFor(() => expect(secondCallback).toHaveBeenLastCalledWith(expect.objectContaining({ id: 101 })))
 		expect(firstCallback).toHaveBeenCalledTimes(1)
 
-		const client = events.getUserClient(USER_ID)
+		const client = events.requireUserClient(USER_ID)
 		await client.reconnect()
 		await vi.waitFor(() => expect(authorize).toHaveBeenCalledTimes(2))
 		const restored = TestSocket.connections[1]
@@ -193,7 +261,7 @@ describe('EventsClient subscriptions', () => {
 		await vi.waitFor(() => expect(secondCallback).toHaveBeenLastCalledWith(expect.objectContaining({ id: 102 })))
 		expect(firstCallback).toHaveBeenCalledTimes(1)
 
-		await second.remove()
+		await second.unsubscribe()
 		expect(restored.isClosed).toBe(true)
 		expect(client.isConnected).toBe(false)
 	})
@@ -216,8 +284,8 @@ describe('EventsClient subscriptions', () => {
 		const goal = vi.fn()
 		const poll = vi.fn()
 		const [goalListener, pollListener] = await Promise.all([
-			events.onGoalUpdate(USER_ID, event => goal(event.toJSON())),
-			events.onPollUpdate(USER_ID, event => poll(event.toJSON())),
+			events.subscribe(USER_ID, 'goalUpdate', event => goal(event.toJSON())),
+			events.subscribe(USER_ID, 'pollUpdate', event => poll(event.toJSON())),
 		])
 		const [socket] = TestSocket.connections
 		expect(goalListener.channel).toBe(GOAL_CHANNEL)
@@ -267,9 +335,9 @@ describe('EventsClient subscriptions', () => {
 			})
 		})
 
-		await goalListener.remove()
+		await goalListener.unsubscribe()
 		expect(socket.isClosed).toBe(false)
-		await pollListener.remove()
+		await pollListener.unsubscribe()
 		expect(socket.isClosed).toBe(true)
 	})
 })

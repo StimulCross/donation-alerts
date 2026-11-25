@@ -1,0 +1,54 @@
+import type { DefineEvents } from '@donation-alerts/common'
+import type { DonationAlertsDonationEvent } from '../events/donations/donation-alerts-donation-event.js'
+import type { DonationAlertsGoalUpdateEvent } from '../events/goals/donation-alerts-goal-update-event.js'
+import type { DonationAlertsPollUpdateEvent } from '../events/polls/donation-alerts-poll-update-event.js'
+
+/**
+ * Local lifecycle events emitted by {@link EventsClient} for registered users.
+ */
+export type EventsClientEvents = DefineEvents<{
+	/**
+	 * A user has connected to the Centrifugo server.
+	 */
+	connect: [userId: number]
+
+	/**
+	 * A user's connection has been closed, with the reason and reconnect intention.
+	 */
+	disconnect: [userId: number, reason: string, reconnect: boolean]
+}>
+
+/**
+ * Local lifecycle events emitted by {@link UserEventsClient}.
+ */
+export type UserEventsClientEvents = DefineEvents<{
+	/**
+	 * A connection to the Centrifugo server has been established.
+	 */
+	connect: []
+
+	/**
+	 * The connection has been closed, with the reason and reconnect intention.
+	 */
+	disconnect: [reason: string, reconnect: boolean]
+}>
+
+/**
+ * Remote event payloads supported by channel subscriptions.
+ */
+export interface UserChannelEvents {
+	/**
+	 * A donation has been received.
+	 */
+	donation: DonationAlertsDonationEvent
+
+	/**
+	 * A donation goal has been updated.
+	 */
+	goalUpdate: DonationAlertsGoalUpdateEvent
+
+	/**
+	 * A poll has been updated.
+	 */
+	pollUpdate: DonationAlertsPollUpdateEvent
+}

@@ -1,5 +1,6 @@
+import { createLogger } from '@stimulcross/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { UserEventsClient } from '../src/index.js'
+import { ConnectionError, SubscriptionError, UserEventsClient } from '../src/index.js'
 import {
 	createTestApiClient,
 	DONATION_CHANNEL,
@@ -51,13 +52,14 @@ describe('UserEventsClient', () => {
 		client = new UserEventsClient({
 			user: { id: String(USER_ID) },
 			apiClient: createTestApiClient(),
-			loggerOptions: { minLevel: 'fatal' },
+			logger: createLogger('test:events', { minLevel: 'fatal' }),
+			onDispose: vi.fn(),
 		})
 	})
 
 	afterEach(async () => {
 		try {
-			await client.disconnect(true)
+			await client.dispose()
 		}
 		finally {
 			vi.unstubAllGlobals()
@@ -69,8 +71,8 @@ describe('UserEventsClient', () => {
 		const fetch = stubFetch(({ channels }) => getChannelTokenResponse(channels))
 		const connected = vi.fn()
 		const disconnected = vi.fn()
-		client.onConnect(() => connected(client.clientId, client.isConnected))
-		client.onDisconnect((reason, reconnect) => disconnected(reason, reconnect, client.clientId, client.isConnected))
+		client.on('connect', () => connected(client.clientId, client.isConnected))
+		client.on('disconnect', (reason, reconnect) => disconnected(reason, reconnect, client.clientId, client.isConnected))
 
 		expect(client.userId).toBe(USER_ID)
 		expect(client.clientId).toBeNull()
@@ -99,9 +101,13 @@ describe('UserEventsClient', () => {
 		const fetch = stubFetch(({ channels }) => getChannelTokenResponse(channels))
 		fetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
 		const connected = vi.fn()
-		client.onConnect(connected)
+		client.on('connect', connected)
 
-		await expect(client.connect()).rejects.toMatchObject({ status: 503 })
+		await expect(client.connect()).rejects.toMatchObject({
+			name: 'ConnectionError',
+			cause: { status: 503 },
+		})
+
 		expect(client.clientId).toBeNull()
 		expect(client.isConnected).toBe(false)
 		expect(TestSocket.connections).toHaveLength(0)
@@ -114,7 +120,7 @@ describe('UserEventsClient', () => {
 		expect(connected).toHaveBeenCalledTimes(1)
 	})
 
-	it('should restore confirmed listeners and cancel pending authorization after a manual disconnect', async () => {
+	it('should restore confirmed subscriptions and cancel pending authorization after a manual disconnect', async () => {
 		const response = Promise.withResolvers<Response>()
 		const authorizations = vi.fn(async ({ channels }: ChannelAuthorization, signal: AbortSignal) => {
 			if (channels.includes(GOAL_CHANNEL))
@@ -125,8 +131,8 @@ describe('UserEventsClient', () => {
 		stubFetch(authorizations)
 		const donation = vi.fn()
 		const goal = vi.fn()
-		const listener = await client.onDonation(donation)
-		const pending = expect(client.onGoalUpdate(goal)).rejects.toMatchObject({ name: 'AbortError' })
+		const subscription = await client.subscribe('donation', donation)
+		const pending = expect(client.subscribe('goalUpdate', goal)).rejects.toMatchObject({ name: 'ConnectionError' })
 		await vi.advanceTimersByTimeAsync(0)
 		expect(authorizations).toHaveBeenCalledTimes(2)
 		const [, signal] = authorizations.mock.calls[1]
@@ -134,6 +140,8 @@ describe('UserEventsClient', () => {
 		await client.disconnect()
 
 		await pending
+		expect(subscription.isSubscribed).toBe(false)
+		expect(subscription.isClosed).toBe(false)
 		expect(signal.aborted).toBe(true)
 		expect(TestSocket.connections[0].isClosed).toBe(true)
 		expect(client.clientId).toBeNull()
@@ -159,26 +167,25 @@ describe('UserEventsClient', () => {
 		await vi.advanceTimersByTimeAsync(0)
 		expect(goal).not.toHaveBeenCalled()
 		expect(donation).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 2 }))
+		expect(subscription.isSubscribed).toBe(true)
 
-		await listener.remove()
+		await subscription.unsubscribe()
 		expect(restored.isClosed).toBe(true)
+		expect(subscription.isSubscribed).toBe(false)
+		expect(subscription.isClosed).toBe(true)
 	})
 
 	it.each([
-		['connect(false)', async (events: UserEventsClient) => {
-			await events.disconnect()
-			await events.connect(false)
-		}],
-		['disconnect(true)', async (events: UserEventsClient) => {
-			await events.disconnect(true)
+		['disconnect', async (events: UserEventsClient) => {
+			await events.disconnect({ removeSubscriptions: true })
 			await events.connect()
 		}],
-		['reconnect(true)', async (events: UserEventsClient) => await events.reconnect(true)],
-	] as const)('should discard previous listeners through %s and allow a new listener on the same channel', async (_, restart) => {
+		['reconnect', async (events: UserEventsClient) => await events.reconnect({ removeSubscriptions: true })],
+	] as const)('should discard previous subscriptions through %s and allow a new listener on the same channel', async (_, restart) => {
 		const authorize = vi.fn(({ channels }: ChannelAuthorization) => getChannelTokenResponse(channels))
 		stubFetch(authorize)
 		const oldCallback = vi.fn()
-		const oldListener = await client.onDonation(oldCallback)
+		const oldSubscription = await client.subscribe('donation', oldCallback)
 
 		await restart(client)
 		await vi.advanceTimersByTimeAsync(0)
@@ -189,16 +196,17 @@ describe('UserEventsClient', () => {
 		expect(authorize).toHaveBeenCalledTimes(1)
 
 		const newCallback = vi.fn()
-		const newListener = await client.onDonation(newCallback)
-		await client.removeEventsListener(oldListener)
+		const newSubscription = await client.subscribe('donation', newCallback)
+		expect(oldSubscription.isClosed).toBe(true)
+		await oldSubscription.unsubscribe()
 		socket.publishDonation(3)
 		await vi.advanceTimersByTimeAsync(0)
 
 		expect(newCallback).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 3 }))
 		expect(oldCallback).not.toHaveBeenCalled()
-		expect(newListener).toMatchObject({ userId: USER_ID, channelName: '$alerts:donation', channel: DONATION_CHANNEL })
+		expect(newSubscription).toMatchObject({ userId: USER_ID, event: 'donation', channel: DONATION_CHANNEL })
 
-		await client.removeEventsListener(newListener)
+		await newSubscription.unsubscribe()
 
 		expect(socket.commands).toContainEqual(expect.objectContaining({
 			method: UNSUBSCRIBE,
@@ -214,9 +222,9 @@ describe('UserEventsClient', () => {
 		const connected = vi.fn()
 		const disconnected = vi.fn()
 		const donation = vi.fn()
-		client.onConnect(() => connected(client.clientId))
-		client.onDisconnect((reason, reconnect) => disconnected(reason, reconnect, client.clientId))
-		await client.onDonation(donation)
+		client.on('connect', () => connected(client.clientId))
+		client.on('disconnect', (reason, reconnect) => disconnected(reason, reconnect, client.clientId))
+		await client.subscribe('donation', donation)
 		const [socket] = TestSocket.connections
 
 		socket.disconnectFromServer('transport interrupted', true)
@@ -245,7 +253,7 @@ describe('UserEventsClient', () => {
 		const [original] = TestSocket.connections
 		let connecting: Promise<void> | undefined
 
-		client.onDisconnect((_, reconnect) => {
+		client.on('disconnect', (_, reconnect) => {
 			if (reconnect)
 				connecting = client.connect()
 		})
@@ -269,15 +277,15 @@ describe('UserEventsClient', () => {
 		expect(client.clientId).toBe(restored.clientId)
 	})
 
-	it('should restore a retained channel and confirm a new listener through onDonation after disconnect', async () => {
+	it('should restore a retained channel and confirm a new listener after disconnect', async () => {
 		const authorization = Promise.withResolvers<Response>()
 		const original = vi.fn()
-		await client.onDonation(original)
+		await client.subscribe('donation', original)
 		await client.disconnect()
 		stubFetch(async () => await authorization.promise)
 
 		const donation = vi.fn()
-		const registering = client.onDonation(donation)
+		const registering = client.subscribe('donation', donation)
 		const confirmed = vi.fn()
 		void registering.then(confirmed, () => {})
 		await vi.advanceTimersByTimeAsync(0)
@@ -298,14 +306,14 @@ describe('UserEventsClient', () => {
 	})
 
 	it('should report an authorization error for a retained channel even after the error event has fired', async () => {
-		await client.onDonation(vi.fn())
+		await client.subscribe('donation', vi.fn())
 		await client.disconnect()
 		stubFetch(() => new Response(null, { status: 503 }))
 		await client.connect()
 		await vi.advanceTimersByTimeAsync(0)
 
-		await expect(client.onDonation(vi.fn())).rejects.toThrow(
-			`Could not subscribe to ${DONATION_CHANNEL}: authorization request failed`,
+		await expect(client.subscribe('donation', vi.fn())).rejects.toThrow(
+			`Subscription to "${DONATION_CHANNEL}" failed: authorization request failed`,
 		)
 
 		expect(client.isConnected).toBe(true)
@@ -317,13 +325,13 @@ describe('UserEventsClient', () => {
 			.mockImplementationOnce(async () => await authorization.promise)
 		stubFetch(authorize)
 		const cancelledCallback = vi.fn()
-		const cancelled = expect(client.onDonation(cancelledCallback)).rejects.toMatchObject({ name: 'AbortError' })
+		const cancelled = expect(client.subscribe('donation', cancelledCallback)).rejects.toMatchObject({ name: 'ConnectionError' })
 		await vi.advanceTimersByTimeAsync(0)
 		expect(authorize).toHaveBeenCalledTimes(1)
 
 		await client.reconnect()
 		const donation = vi.fn()
-		await client.onDonation(donation)
+		await client.subscribe('donation', donation)
 		await cancelled
 		authorization.resolve(getChannelTokenResponse())
 		const [original, restored] = TestSocket.connections
@@ -338,7 +346,7 @@ describe('UserEventsClient', () => {
 
 	it('should stay disconnected when the server declines reconnection', async () => {
 		const disconnected = vi.fn()
-		client.onDisconnect(disconnected)
+		client.on('disconnect', disconnected)
 		await client.connect()
 
 		TestSocket.connections[0].disconnectFromServer('session ended', false)
@@ -359,9 +367,8 @@ describe('UserEventsClient', () => {
 		const throwing = vi.fn(async () => {
 			throw new Error('consumer failed')
 		})
-		// eslint-disable-next-line ts/no-misused-promises -- Exercise a JavaScript listener that returns a rejected promise.
-		const first = client.onDonation(throwing)
-		const second = client.onDonation(event => donation(event.toJSON()))
+		const first = client.subscribe('donation', throwing)
+		const second = client.subscribe('donation', event => donation(event.toJSON()))
 		const listeners = Promise.all([first, second])
 		void listeners.then(confirmed, () => {})
 
@@ -405,9 +412,9 @@ describe('UserEventsClient', () => {
 			showDate: new Date('2025-01-02T03:05:06Z'),
 		})
 
-		await firstListener.remove()
+		await firstListener.unsubscribe()
 		expect(socket.commands.some(command => command.method === UNSUBSCRIBE)).toBe(false)
-		await secondListener.remove()
+		await secondListener.unsubscribe()
 
 		expect(socket.commands.filter(command => command.method === UNSUBSCRIBE))
 			.toMatchObject([{ params: { channel: DONATION_CHANNEL } }])
@@ -417,9 +424,11 @@ describe('UserEventsClient', () => {
 
 	it('should reject failed channel authorization without waiting for the subscription timeout', async () => {
 		stubFetch(() => new Response(null, { status: 503 }))
-		const rejected = expect(client.onDonation(vi.fn())).rejects.toThrow(
-			`Could not subscribe to ${DONATION_CHANNEL}: authorization request failed`,
-		)
+		const rejected = expect(client.subscribe('donation', vi.fn())).rejects.toMatchObject({
+			name: 'SubscriptionError',
+			channel: DONATION_CHANNEL,
+			message: expect.stringContaining('authorization request failed'),
+		})
 		await vi.advanceTimersByTimeAsync(0)
 		await rejected
 		expect(client.isConnected).toBe(false)
@@ -436,12 +445,12 @@ describe('UserEventsClient', () => {
 			throw new Error('Centrifuge transport callback failed')
 		})
 
-		await expect(client.onDonation(vi.fn())).resolves.toMatchObject({ channel: DONATION_CHANNEL })
+		await expect(client.subscribe('donation', vi.fn())).resolves.toMatchObject({ channel: DONATION_CHANNEL })
 	})
 
 	it('should close an unopened socket and cancel connection timers on disconnect or timeout', async () => {
 		TestSocket.shouldOpen = false
-		const abandoned = expect(client.onDonation(vi.fn())).rejects.toMatchObject({ name: 'AbortError' })
+		const abandoned = expect(client.subscribe('donation', vi.fn())).rejects.toThrow(ConnectionError)
 		await vi.advanceTimersByTimeAsync(0)
 		const [first] = TestSocket.connections
 		expect(first.readyState).toBe(TestSocket.CONNECTING)
@@ -464,16 +473,21 @@ describe('UserEventsClient', () => {
 	it('should report a missing global WebSocket when constructing the client', () => {
 		vi.stubGlobal('WebSocket', undefined)
 
-		expect(() => new UserEventsClient({ user: USER_ID, apiClient: createTestApiClient() }))
+		expect(() => new UserEventsClient({
+			user: USER_ID,
+			apiClient: createTestApiClient(),
+			logger: createLogger('test:events', { minLevel: 'fatal' }),
+			onDispose: vi.fn(),
+		}))
 			.toThrow('UserEventsClient requires a global WebSocket implementation')
 	})
 
 	it('should reject a WebSocket subscription error and allow a retry without removing other listeners', async () => {
 		const goal = vi.fn()
-		await client.onGoalUpdate(goal)
+		await client.subscribe('goalUpdate', goal)
 		const [socket] = TestSocket.connections
 		socket.shouldConfirmSubscriptions = false
-		const rejected = expect(client.onDonation(vi.fn())).rejects.toThrow('channel rejected')
+		const rejected = expect(client.subscribe('donation', vi.fn())).rejects.toThrow('channel rejected')
 		await vi.advanceTimersByTimeAsync(0)
 		const subscribe = socket.commands.find(command => command.method === SUBSCRIBE && command.params?.channel === DONATION_CHANNEL)
 		expect.assert(subscribe)
@@ -485,7 +499,7 @@ describe('UserEventsClient', () => {
 		expect(socket.isClosed).toBe(false)
 		socket.shouldConfirmSubscriptions = true
 		const donation = vi.fn()
-		await client.onDonation(donation)
+		await client.subscribe('donation', donation)
 		socket.publish(GOAL_CHANNEL, { id: 6 })
 		socket.publishDonation(7)
 		await vi.advanceTimersByTimeAsync(0)
@@ -495,21 +509,29 @@ describe('UserEventsClient', () => {
 		expect(TestSocket.connections).toHaveLength(1)
 	})
 
-	it('should time out stalled authorization without disrupting another active channel', async () => {
+	it('should ignore stale authorization when retrying a timed-out subscription on the same socket', async () => {
 		const response = Promise.withResolvers<Response>()
+		const retryResponse = Promise.withResolvers<Response>()
+		const authorizeDonation = vi.fn<() => Promise<Response>>()
+			.mockReturnValueOnce(response.promise)
+			.mockReturnValueOnce(retryResponse.promise)
 
 		stubFetch(async ({ channels }) => {
-			return channels.includes(DONATION_CHANNEL) ? await response.promise : getChannelTokenResponse(channels)
+			return channels.includes(DONATION_CHANNEL) ? await authorizeDonation() : getChannelTokenResponse(channels)
 		})
 
 		const goal = vi.fn()
 		const donation = vi.fn()
-		await client.onGoalUpdate(goal)
+		await client.subscribe('goalUpdate', goal)
 		const [socket] = TestSocket.connections
 
-		const pending = expect(client.onDonation(donation)).rejects.toThrow(`Could not subscribe to ${DONATION_CHANNEL}: timed out`)
+		const pending = expect(client.subscribe('donation', donation)).rejects.toThrow(SubscriptionError)
 		await vi.advanceTimersByTimeAsync(40_000)
 		await pending
+		const retryListener = vi.fn()
+		const retry = expect(client.subscribe('donation', retryListener)).resolves.toMatchObject({ isSubscribed: true })
+		await vi.advanceTimersByTimeAsync(0)
+		expect(authorizeDonation).toHaveBeenCalledTimes(2)
 		response.resolve(getChannelTokenResponse())
 		await vi.advanceTimersByTimeAsync(0)
 
@@ -518,10 +540,48 @@ describe('UserEventsClient', () => {
 		expect(socket.commands.filter(command => command.method === SUBSCRIBE))
 			.toMatchObject([{ params: { channel: GOAL_CHANNEL } }])
 
-		socket.publishDonation(8)
 		socket.publish(GOAL_CHANNEL, { id: 9 })
 		await vi.advanceTimersByTimeAsync(0)
 		expect(donation).not.toHaveBeenCalled()
 		expect(goal).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 9 }))
+
+		retryResponse.resolve(getChannelTokenResponse())
+		await retry
+		socket.publishDonation(10)
+		await vi.advanceTimersByTimeAsync(0)
+		expect(donation).not.toHaveBeenCalled()
+		expect(retryListener).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 10 }))
+	})
+
+	it('should restore valid channels from a batch after another channel was replaced', async () => {
+		const original = await client.subscribe('donation', vi.fn())
+		const goal = await client.subscribe('goalUpdate', vi.fn())
+		await client.disconnect()
+
+		const batch = Promise.withResolvers<Response>()
+		const replacement = Promise.withResolvers<Response>()
+		const authorize = vi.fn(async ({ channels }: ChannelAuthorization) => {
+			return await (channels.length > 1 ? batch.promise : replacement.promise)
+		})
+		stubFetch(authorize)
+		await client.connect()
+		await vi.advanceTimersByTimeAsync(0)
+		const [, socket] = TestSocket.connections
+		expect(authorize.mock.calls[0][0].channels).toEqual([DONATION_CHANNEL, GOAL_CHANNEL])
+
+		await original.unsubscribe()
+		const retry = expect(client.subscribe('donation', vi.fn())).resolves.toMatchObject({ isSubscribed: true })
+		await vi.advanceTimersByTimeAsync(0)
+		expect(authorize.mock.calls[1][0].channels).toEqual([DONATION_CHANNEL])
+		batch.resolve(getChannelTokenResponse([DONATION_CHANNEL, GOAL_CHANNEL]))
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(socket.commands.filter(command => command.method === SUBSCRIBE))
+			.toMatchObject([{ params: { channel: GOAL_CHANNEL } }])
+
+		expect(goal.isSubscribed).toBe(true)
+
+		replacement.resolve(getChannelTokenResponse())
+		await retry
 	})
 })

@@ -20,6 +20,7 @@ export class TestSocket {
 	public static shouldOpen = true
 	public readonly clientId: string
 	public readonly commands: SocketCommand[] = []
+	public readonly CONNECTING = TestSocket.CONNECTING
 	public readonly OPEN = 1
 	public onopen: (() => void) | null = null
 	public onclose: ((event: { reason: string }) => void) | null = null

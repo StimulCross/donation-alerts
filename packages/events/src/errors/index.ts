@@ -1,0 +1,6 @@
+export * from './client-disposed.error.js'
+export * from './connection.error.js'
+export * from './events-client.error.js'
+export * from './subscription.error.js'
+export * from './user-already-registered.error.js'
+export * from './user-not-registered.error.js'

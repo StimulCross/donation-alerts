@@ -334,15 +334,12 @@ importers:
 
   packages/events:
     dependencies:
-      '@d-fischer/typed-event-emitter':
-        specifier: ^3.3.3
-        version: 3.3.3
       '@donation-alerts/common':
         specifier: workspace:*
         version: link:../common
       '@stimulcross/logger':
-        specifier: ^8.0.0
-        version: 8.0.0
+        specifier: ^9.0.0
+        version: 9.0.0
       centrifuge:
         specifier: 2.8.5
         version: 2.8.5
@@ -498,9 +495,6 @@ packages:
   '@conventional-changelog/template@1.4.1':
     resolution: {integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ==}
     engines: {node: '>=22'}
-
-  '@d-fischer/typed-event-emitter@3.3.3':
-    resolution: {integrity: sha512-OvSEOa8icfdWDqcRtjSEZtgJTFOFNgTjje7zaL0+nAtu2/kZtRCSK5wUMrI/aXtCH8o0Qz2vA8UqkhWUTARFQQ==}
 
   '@dprint/formatter@0.5.1':
     resolution: {integrity: sha512-cdZUrm0iv/FnnY3CKE2dEcVhNEzrC551aE2h2mTFwQCRBrqyARLDnb7D+3PlXTUVp3s34ftlnGOVCmhLT9DeKA==}
@@ -1527,10 +1521,6 @@ packages:
     peerDependencies:
       eslint: ^10.4.0
       typescript: '>=6.0.0 <6.1.0'
-
-  '@stimulcross/logger@8.0.0':
-    resolution: {integrity: sha512-JGrwCckgqf4WL8xPT3yjdyKPosdNc7bPemv2jAfKX/Fsx1qnjomljDSTYkjGa2oei98StbZ9VpCXKH4/B8fhVQ==}
-    engines: {node: '>=20'}
 
   '@stimulcross/logger@9.0.0':
     resolution: {integrity: sha512-2Q3eu3khiIYzYRjwU9onqpe56nLabp0HT6b6n7hKPaWH70MqeILLIaJMy9SZk7+j5aZPq8fCa0iuLiCp521F1w==}
@@ -4447,10 +4437,6 @@ snapshots:
 
   '@conventional-changelog/template@1.4.1': {}
 
-  '@d-fischer/typed-event-emitter@3.3.3':
-    dependencies:
-      tslib: 2.9.1
-
   '@dprint/formatter@0.5.1': {}
 
   '@dprint/markdown@0.21.1': {}
@@ -5362,12 +5348,6 @@ snapshots:
       - supports-color
       - ts-declaration-location
       - vitest
-
-  '@stimulcross/logger@8.0.0':
-    dependencies:
-      error-stack-parser: 2.1.4
-      safe-stable-stringify: 2.5.0
-      std-env: 3.10.0
 
   '@stimulcross/logger@9.0.0':
     dependencies:

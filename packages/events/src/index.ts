@@ -1,5 +1,6 @@
-export { EventsClient, type EventsClientConfig } from './events-client.js'
-export { EventsListener } from './events-listener.js'
+export * from './errors/index.js'
+export { type EventSubscription } from './event-subscription.js'
+export { EventsClient, type EventsClientOptions } from './events-client.js'
 export {
 	DonationAlertsDonationEvent,
 	type DonationAlertsDonationEventJson,
@@ -22,5 +23,5 @@ export {
 	DonationAlertsPollUpdateEvent,
 	type DonationAlertsPollUpdateEventJson,
 } from './events/polls/donation-alerts-poll-update-event.js'
-
-export { UserEventsClient, type UserEventsClientConfig } from './user-events-client.js'
+export * from './types/client-events.js'
+export { type DisconnectOptions, UserEventsClient } from './user-events-client.js'

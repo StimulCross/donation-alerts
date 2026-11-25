@@ -1,12 +1,11 @@
 import type { ApiClient } from '@donation-alerts/api'
-import type { UserIdResolvable } from '@donation-alerts/common'
-import type { LoggerOptions } from '@stimulcross/logger'
-import type { EventsListener } from './events-listener.js'
-import type { DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js'
-import type { DonationAlertsGoalUpdateEvent } from './events/goals/donation-alerts-goal-update-event.js'
-import type { DonationAlertsPollUpdateEvent } from './events/polls/donation-alerts-poll-update-event.js'
-import { EventEmitter } from '@d-fischer/typed-event-emitter'
-import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import type { Listener, UserIdResolvable } from '@donation-alerts/common'
+import type { Logger, LoggerOptions } from '@stimulcross/logger'
+import type { EventSubscription } from './event-subscription.js'
+import type { EventsClientEvents, UserChannelEvents } from './types/client-events.js'
+import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { createLogger } from '@stimulcross/logger'
+import { UserAlreadyRegisteredError, UserNotRegisteredError } from './errors/index.js'
 import { UserEventsClient } from './user-events-client.js'
 
 /**
@@ -16,72 +15,77 @@ import { UserEventsClient } from './user-events-client.js'
  * Defines the settings required to initialize the `EventsClient`, including the API client
  * for communication and optional logger configuration.
  */
-export interface EventsClientConfig {
+export interface EventsClientOptions {
+	/**
+	 * The API client used to authorize connections and subscriptions.
+	 */
 	apiClient: ApiClient
-	logger?: Partial<LoggerOptions>
+
+	/**
+	 * Optional configuration for event logging.
+	 */
+	loggerOptions?: Partial<LoggerOptions>
 }
 
 /**
  * Donation Alerts events client that manages multiple users and allows listening to
  * various events such as donations, goal updates, and poll updates.
  *
- * @remarks
  * The `EventsClient` acts as a central manager for event subscriptions. Each user tracked
  * by the client operates within its own {@link UserEventsClient} instance. This class
  * simplifies handling multiple users while maintaining individual event subscription control.
  */
-
 @ReadDocumentation('events')
-export class EventsClient extends EventEmitter {
-	private readonly _config: EventsClientConfig
+export class EventsClient extends EventSource<EventsClientEvents> {
 	private readonly _apiClient: ApiClient
-	private readonly _userClients: Map<number, UserEventsClient> = new Map()
-
-	/**
-	 * Fires when a user's client successfully connects to the Centrifugo server.
-	 */
-	public readonly onConnect = this.registerEvent<[userId: number]>()
-
-	/**
-	 * Fires when a user's client disconnected from the Centrifugo server.
-	 */
-	public readonly onDisconnect = this.registerEvent<[userId: number, reason: string, reconnect: boolean]>()
+	private readonly _logger: Logger
+	private readonly _userClients = new Map<number, UserEventsClient>()
 
 	/**
 	 * Initializes the Donation Alerts events client.
 	 *
-	 * @param config Configuration for creating the `EventsClient`.
+	 * @param options Options for creating the `EventsClient`.
 	 */
-	constructor(config: EventsClientConfig) {
-		super()
+	constructor(options: EventsClientOptions) {
+		const logger = createLogger({ context: 'da:events', ...options.loggerOptions })
 
-		this._config = config
-		this._apiClient = config.apiClient
+		super({ onError: error => logger.error(error) })
+
+		this._apiClient = options.apiClient
+		this._logger = logger
 	}
 
 	/**
 	 * Returns an instance of {@link UserEventsClient} for a specific user.
 	 *
 	 * @param user The ID of the user to retrieve the client instance for.
-	 * @throws Error if the user has not been registered in the client.
+	 * @returns The {@link UserEventsClient} or `undefined` if the user is not registered.
 	 */
-	public getUserClient(user: UserIdResolvable): UserEventsClient {
+	public getUserClient(user: UserIdResolvable): UserEventsClient | undefined {
+		return this._userClients.get(extractUserId(user))
+	}
+
+	/**
+	 * Returns the {@link UserEventsClient} for a user, which must be registered.
+	 *
+	 * @param user The user to look up.
+	 * @throws {UserNotRegisteredError} If the user is not registered.
+	 */
+	public requireUserClient(user: UserIdResolvable): UserEventsClient {
 		const userId = extractUserId(user)
+		const client = this._userClients.get(userId)
 
-		if (!this._userClients.has(userId)) {
-			throw new Error(
-				`User "${userId}" is not registered. Use "addUser" method to register the user before listening to events.`,
-			)
-		}
+		if (!client)
+			throw new UserNotRegisteredError(userId)
 
-		return this._userClients.get(userId)!
+		return client
 	}
 
 	/**
 	 * Checks if a user is registered in the client.
 	 *
 	 * @param user The user ID to check for registration.
-	 * @returns `true` if the user is registered; otherwise, `false`.
+	 * @returns `true` if the user is registered, `false` otherwise.
 	 */
 	public hasUser(user: UserIdResolvable): boolean {
 		return this._userClients.has(extractUserId(user))
@@ -91,101 +95,100 @@ export class EventsClient extends EventEmitter {
 	 * Registers a user with the client and creates a new {@link UserEventsClient} for them.
 	 *
 	 * @param user The ID of the user to register.
-	 *
 	 * @returns A {@link UserEventsClient} instance for the registered user.
-	 *
-	 * @throws Error if the user is already registered.
+	 * @throws {UserAlreadyRegisteredError} If the user is already registered.
 	 */
 	public addUser(user: UserIdResolvable): UserEventsClient {
 		const userId = extractUserId(user)
 
 		if (this._userClients.has(userId))
-			throw new Error(`User "${userId}" is already registered`)
+			throw new UserAlreadyRegisteredError(userId)
 
-		const userEventsClient = new UserEventsClient({
-			user: userId,
-			apiClient: this._apiClient,
-			loggerOptions: this._config.logger,
-		})
-
-		userEventsClient.onConnect(() => this.emit(this.onConnect, userId))
-
-		userEventsClient.onDisconnect((reason: string, reconnect: boolean) =>
-			this.emit(this.onDisconnect, userId, reason, reconnect),
+		const client = new UserEventsClient(
+			{
+				user: userId,
+				apiClient: this._apiClient,
+				logger: this._logger,
+				onDispose: disposedClient => {
+					if (this._userClients.get(userId) === disposedClient)
+						this._userClients.delete(userId)
+				},
+			},
 		)
 
-		this._userClients.set(userId, userEventsClient)
+		client.on('connect', () => this._emitter.emit('connect', userId))
+		client.on('disconnect', (reason, reconnect) => this._emitter.emit('disconnect', userId, reason, reconnect))
 
-		return userEventsClient
+		this._userClients.set(userId, client)
+
+		return client
 	}
 
 	/**
 	 * Unregisters a user and removes their listeners and event subscriptions.
 	 *
-	 * @remarks
 	 * Any pending connection is cancelled and active WebSocket connections are closed.
 	 *
 	 * @param user The ID of the user to remove.
+	 * @returns `true` if the user was registered and removed, `false` otherwise.
 	 */
-	public async removeUser(user: UserIdResolvable): Promise<void> {
-		const userId = extractUserId(user)
-		const client = this._userClients.get(userId)
+	public async removeUser(user: UserIdResolvable): Promise<boolean> {
+		const client = this._userClients.get(extractUserId(user))
 
 		if (!client)
-			return
+			return false
 
-		this._userClients.delete(userId)
+		await client.dispose()
 
-		try {
-			await client.disconnect(true)
+		return true
+	}
+
+	/**
+	 * Unregisters the users registered at the start of the call and releases their clients' resources.
+	 *
+	 * Failures of individual clients are logged and do not prevent the others from being disposed.
+	 */
+	public async removeAllUsers(): Promise<void> {
+		const clients = [...this._userClients.values()]
+		const results = await Promise.allSettled(
+			clients.map(async client => await client.dispose()),
+		)
+
+		for (const result of results) {
+			if (result.status === 'rejected')
+				this._logger.error(result.reason)
 		}
-		finally {
-			client.removeListener()
-		}
 	}
 
 	/**
-	 * Subscribes to donation events for a specific user.
+	 * Subscribes to a remote Donation Alerts event for a registered user.
 	 *
-	 * @param user The ID of the user whose donations are being monitored.
-	 * @param callback A function invoked when a donation event is received.
+	 * The subscription is managed by the corresponding {@link UserEventsClient}.
+	 * Publications may arrive before the returned promise resolves.
 	 *
-	 * @returns An {@link EventsListener} instance for managing the subscription.
+	 * @param user The user whose events are being monitored.
+	 * @param event Name of the remote event.
+	 * @param listener Callback invoked for each received event.
+	 *
+	 * @returns The {@link EventSubscription} once the channel is confirmed.
+	 *
+	 * @throws {UserNotRegisteredError} If the user is not registered (the promise is rejected).
+	 * @throws {ClientDisposedError} If the client is disposed.
+	 * @throws {ConnectionError} If the connection cannot be established.
+	 * @throws {SubscriptionError} If the subscription cannot be confirmed.
 	 */
-	public async onDonation(
+	public async subscribe<K extends keyof UserChannelEvents>(
 		user: UserIdResolvable,
-		callback: (event: DonationAlertsDonationEvent) => void,
-	): Promise<EventsListener> {
-		return await this.getUserClient(user).onDonation(callback)
+		event: K,
+		listener: Listener<[event: UserChannelEvents[K]]>,
+	): Promise<EventSubscription<K>> {
+		return await this.requireUserClient(user).subscribe(event, listener)
 	}
 
 	/**
-	 * Subscribes to goal update events for a specific user.
-	 *
-	 * @param user The ID of the user whose goal updates are being monitored.
-	 * @param callback A function invoked when a goal update event is received.
-	 *
-	 * @returns An {@link EventsListener} instance for managing the subscription.
+	 * Returns an iterator over all registered {@link UserEventsClient} instances.
 	 */
-	public async onGoalUpdate(
-		user: UserIdResolvable,
-		callback: (event: DonationAlertsGoalUpdateEvent) => void,
-	): Promise<EventsListener> {
-		return await this.getUserClient(user).onGoalUpdate(callback)
-	}
-
-	/**
-	 * Subscribes to poll update events for a specific user.
-	 *
-	 * @param user The ID of the user whose poll updates are being monitored.
-	 * @param callback A function invoked when a poll update event is received.
-	 *
-	 * @returns An {@link EventsListener} instance for managing the subscription.
-	 */
-	public async onPollUpdate(
-		user: UserIdResolvable,
-		callback: (event: DonationAlertsPollUpdateEvent) => void,
-	): Promise<EventsListener> {
-		return await this.getUserClient(user).onPollUpdate(callback)
+	public* clients(): IterableIterator<UserEventsClient> {
+		yield* this._userClients.values()
 	}
 }
