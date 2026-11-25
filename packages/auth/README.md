@@ -244,15 +244,15 @@ const authProvider = new RefreshingAuthProvider({
 
 #### Events
 
-Whenever an access token is refreshed — either automatically or manually — the `onRefresh` event is triggered. This allows you to perform actions such as saving the updated token to persistent storage:
+The provider emits `refresh` after storing a refreshed access token or a token obtained by exchanging an authorization code.
 
 ```ts
-import { AccessToken } from '@donation-alerts/auth';
-
-authProvider.onRefresh((userId: number, token: AccessToken) => {
-	console.log(`The access token was refreshed for user ${userId}`);
-});
+const unsubscribe = authProvider.on('refresh', (userId, token) => {
+	console.log(`Stored token for user ${userId} at ${token.obtainmentTimestamp}`)
+})
 ```
+
+Call `unsubscribe()` to remove the refresh listener. The provider releases the user lock before invoking listeners. It logs listener exceptions and rejected promises.
 
 For a complete list of available methods and properties, please refer to the [StaticAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.StaticAuthProvider.html) and [RefreshingAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.RefreshingAuthProvider.html) documentation.
 

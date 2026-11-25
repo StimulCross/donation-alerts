@@ -105,7 +105,7 @@ describe('RefreshingAuthProvider', () => {
 			const refreshSpy = vi.spyOn(utils, 'refreshAccessToken').mockReturnValue(refreshDelay)
 
 			const onRefreshSpy = vi.fn()
-			provider.onRefresh(onRefreshSpy)
+			provider.on('refresh', onRefreshSpy)
 
 			const p1 = provider.getAccessTokenForUser(USER_ID)
 			const p2 = provider.getAccessTokenForUser(USER_ID)

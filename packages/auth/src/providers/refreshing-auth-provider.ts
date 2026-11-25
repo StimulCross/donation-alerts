@@ -1,15 +1,27 @@
-import type { UserIdResolvable } from '@donation-alerts/common'
+import type { DefineEvents, UserIdResolvable } from '@donation-alerts/common'
+import type { Logger } from '@stimulcross/logger'
 import type { AccessToken, AccessTokenWithUserId } from '../interfaces/access-token.js'
 import type { AuthProvider } from '../interfaces/auth-provider.js'
 import type { AuthStorage } from '../interfaces/auth-storage.js'
-import { EventEmitter } from '@d-fischer/typed-event-emitter'
 import { callDonationAlertsApi } from '@donation-alerts/api-call'
-import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { createLogger } from '@stimulcross/logger'
 import { InvalidTokenError } from '../errors/invalid-token.error.js'
 import { UnregisteredUserError } from '../errors/unregistered-user.error.js'
 import { MemoryAuthStorageAdapter } from '../storages/memory-auth-storage.adapter.js'
 import { getAccessToken, isAccessTokenExpired, refreshAccessToken } from '../utils/access-token-utils.js'
 import { compareScopes } from '../utils/scope-utils.js'
+
+/**
+ * Local events emitted by {@link RefreshingAuthProvider}.
+ */
+export type RefreshingAuthProviderEvents = DefineEvents<{
+	/**
+	 * A refreshed token or a token obtained by exchanging an authorization code
+	 * has been stored. The user lock has been released before dispatch.
+	 */
+	refresh: [userId: number, token: AccessToken]
+}>
 
 /**
  * Configuration for {@link RefreshingAuthProvider}.
@@ -59,22 +71,12 @@ export interface RefreshingAuthProviderConfig {
 /**
  * An authentication provider that automatically refreshes user access tokens when they expire.
  */
-@ReadDocumentation('events')
-export class RefreshingAuthProvider extends EventEmitter implements AuthProvider {
+@ReadDocumentation('auth')
+export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEvents> implements AuthProvider {
+	private readonly _logger: Logger = createLogger('RefreshingAuthProvider')
 	private readonly _config: RefreshingAuthProviderConfig
 	private readonly _storage: AuthStorage
 	private readonly _pendingUserOperations = new Map<number, Promise<void>>()
-
-	/**
-	 * Fires when a user's token is successfully refreshed.
-	 *
-	 * Listeners run synchronously after the token is stored and the user lock is released.
-	 * An exception from a listener rejects the caller's promise.
-	 *
-	 * @param userId The ID of the user whose token was refreshed.
-	 * @param token The updated {@link AccessToken} object.
-	 */
-	public readonly onRefresh = this.registerEvent<[userId: number, token: AccessToken]>()
 
 	/**
 	 * Creates a new instance of the `RefreshingAuthProvider`.
@@ -82,7 +84,7 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 	 * @param config The configuration object that defines client credentials and settings.
 	 */
 	constructor(config: RefreshingAuthProviderConfig) {
-		super()
+		super({ onError: error => this._logger.error(error) })
 
 		if (!config.clientId || !config.clientSecret)
 			throw new Error('Donation Alerts client ID and secret are required to create a RefreshingAuthProvider')
@@ -171,7 +173,7 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		await this.addUser(userId, accessToken)
 
 		if (isTokenRefreshed)
-			this.emit(this.onRefresh, userId, accessToken)
+			this._emitter.emit('refresh', userId, accessToken)
 
 		return { ...accessToken, userId }
 	}
@@ -206,7 +208,7 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		token.scopes = scopes
 
 		await this.addUser(user.data.id, token)
-		this.emit(this.onRefresh, user.data.id, token)
+		this._emitter.emit('refresh', user.data.id, token)
 
 		return { ...token, userId: user.data.id }
 	}
@@ -352,7 +354,7 @@ export class RefreshingAuthProvider extends EventEmitter implements AuthProvider
 		})
 
 		if (isRefreshed)
-			this.emit(this.onRefresh, userId, token)
+			this._emitter.emit('refresh', userId, token)
 
 		return { ...token, userId }
 	}

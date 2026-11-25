@@ -1,6 +1,19 @@
 import type { AccessToken, AuthStorage } from '../src/index.js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvalidTokenError, MissingScopeError, RefreshingAuthProvider, UnregisteredUserError } from '../src/index.js'
+
+const loggerMock = vi.hoisted(() => ({
+	error: vi.fn(),
+}))
+
+vi.mock('@stimulcross/logger', async importOriginal => {
+	const actual = await importOriginal<typeof import('@stimulcross/logger')>()
+
+	return {
+		...actual,
+		createLogger: vi.fn(() => loggerMock),
+	}
+})
 
 const USER_ID = 123
 const SCOPES = ['oauth-user-show', 'oauth-donation-index']
@@ -25,6 +38,10 @@ function createStorageWithoutLocks(): AuthStorage {
 }
 
 describe('OAuth token flows', () => {
+	beforeEach(() => {
+		loggerMock.error.mockClear()
+	})
+
 	afterEach(() => vi.unstubAllGlobals())
 
 	it('should exchange the authorization code using an encoded POST body and register the returned user', async () => {
@@ -72,7 +89,7 @@ describe('OAuth token flows', () => {
 		vi.stubGlobal('fetch', fetch)
 		const provider = new RefreshingAuthProvider(CONFIG)
 		const onRefresh = vi.fn()
-		provider.onRefresh(onRefresh)
+		provider.on('refresh', onRefresh)
 
 		await expect(provider.addUserForCode('code', SCOPES)).rejects.toBeInstanceOf(InvalidTokenError)
 		expect(fetch).toHaveBeenCalledTimes(1)
@@ -159,7 +176,7 @@ describe('OAuth token flows', () => {
 		vi.stubGlobal('fetch', fetch)
 		const provider = new RefreshingAuthProvider({ ...CONFIG, scopes: [SCOPES[0]] })
 		const onRefresh = vi.fn()
-		provider.onRefresh(onRefresh)
+		provider.on('refresh', onRefresh)
 
 		const imported = await provider.addUserForToken(EXPIRED_TOKEN)
 
@@ -187,7 +204,7 @@ describe('OAuth token flows', () => {
 		vi.stubGlobal('fetch', fetch)
 		const provider = new RefreshingAuthProvider({ ...CONFIG, storage: createStorageWithoutLocks() })
 		const onRefresh = vi.fn()
-		provider.onRefresh(onRefresh)
+		provider.on('refresh', onRefresh)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 
 		const failed = expect(provider.getAccessTokenForUser(USER_ID)).rejects.toMatchObject({ status: 503 })
@@ -215,7 +232,7 @@ describe('OAuth token flows', () => {
 		vi.stubGlobal('fetch', fetch)
 		const provider = new RefreshingAuthProvider({ ...CONFIG, storage: createStorageWithoutLocks() })
 		const onRefresh = vi.fn()
-		provider.onRefresh(onRefresh)
+		provider.on('refresh', onRefresh)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 
 		const reads = Promise.all([
@@ -260,8 +277,12 @@ describe('OAuth token flows', () => {
 			.mockResolvedValueOnce(new Response(null, { status: 503 }))
 			.mockResolvedValueOnce(Response.json({ access_token: 'fresh-access', expires_in: 3600 }))
 		vi.stubGlobal('fetch', fetch)
-		const releasesAtNotification = vi.fn(() => releaseLock.mock.calls.length)
-		provider.onRefresh(releasesAtNotification)
+		const releasesAtNotification = vi.fn()
+
+		provider.on('refresh', () => {
+			releasesAtNotification(releaseLock.mock.calls.length)
+		})
+
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 		acquireLock.mockClear()
 		releaseLock.mockClear()
@@ -273,7 +294,34 @@ describe('OAuth token flows', () => {
 		await expect(provider.refreshAccessTokenForUser(USER_ID)).resolves.toMatchObject({ accessToken: 'fresh-access' })
 		expect(acquireLock.mock.calls).toEqual([[USER_ID], [USER_ID]])
 		expect(releaseLock.mock.calls).toEqual([[USER_ID], [USER_ID]])
-		expect(releasesAtNotification).toHaveReturnedWith(2)
+		expect(releasesAtNotification).toHaveBeenCalledExactlyOnceWith(2)
+	})
+
+	it('should complete a refresh and notify other subscribers when refresh listeners fail', async () => {
+		vi.stubGlobal('fetch', () => Response.json({ access_token: 'fresh-access', expires_in: 3600 }))
+		const provider = new RefreshingAuthProvider(CONFIG)
+		await provider.addUser(USER_ID, EXPIRED_TOKEN)
+		const syncError = new Error('synchronous listener failed')
+		const asyncError = new Error('asynchronous listener failed')
+		const notified = vi.fn()
+
+		provider.on('refresh', () => {
+			throw syncError
+		})
+
+		provider.on('refresh', async () => {
+			throw asyncError
+		})
+
+		const subscription = provider.on('refresh', notified)
+
+		await expect(provider.refreshAccessTokenForUser(USER_ID)).resolves.toMatchObject({ accessToken: 'fresh-access' })
+		expect(notified).toHaveBeenCalledExactlyOnceWith(USER_ID, expect.objectContaining({ accessToken: 'fresh-access' }))
+		expect(loggerMock.error.mock.calls.map(([error]) => error)).toEqual([syncError, asyncError])
+
+		subscription()
+		await provider.refreshAccessTokenForUser(USER_ID)
+		expect(notified).toHaveBeenCalledTimes(1)
 	})
 
 	it('should report an invalid imported token without a user ID in the message', async () => {

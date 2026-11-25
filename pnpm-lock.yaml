@@ -293,9 +293,6 @@ importers:
 
   packages/auth:
     dependencies:
-      '@d-fischer/typed-event-emitter':
-        specifier: ^3.3.3
-        version: 3.3.3
       '@donation-alerts/api-call':
         specifier: workspace:*
         version: link:../api-call
@@ -305,6 +302,9 @@ importers:
       '@stimulcross/ds-deque':
         specifier: ^0.1.0
         version: 0.1.0
+      '@stimulcross/logger':
+        specifier: ^9.0.0
+        version: 9.0.0
     devDependencies:
       '@donation-alerts/eslint-configs':
         specifier: workspace:*

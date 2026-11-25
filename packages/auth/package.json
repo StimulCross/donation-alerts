@@ -50,10 +50,10 @@
 		"test": "vitest run --root ../.. packages/auth/tests"
 	},
 	"dependencies": {
-		"@d-fischer/typed-event-emitter": "^3.3.3",
 		"@donation-alerts/api-call": "workspace:*",
 		"@donation-alerts/common": "workspace:*",
-		"@stimulcross/ds-deque": "^0.1.0"
+		"@stimulcross/ds-deque": "^0.1.0",
+		"@stimulcross/logger": "^9.0.0"
 	},
 	"devDependencies": {
 		"@donation-alerts/eslint-configs": "workspace:*",
