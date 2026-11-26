@@ -3,7 +3,7 @@ import type { AccessTokenWithUserId, AuthProvider } from '@donation-alerts/auth'
 import type { UserIdResolvable } from '@donation-alerts/common'
 import type { Logger } from '@stimulcross/logger'
 import type { RateLimiter } from '@stimulcross/rate-limiter'
-import type { ApiConfig } from './interfaces/api-config.js'
+import type { ApiClientOptions } from './interfaces/api-client-options.js'
 import type { DonationAlertsApiRequestOptions } from './interfaces/donation-alerts-api-request-options.js'
 import {
 	callDonationAlertsApi,
@@ -26,26 +26,26 @@ import { DonationAlertsUsersApi } from './api/users/donation-alerts-users-api.js
  */
 @ReadDocumentation('api')
 export class ApiClient {
-	private readonly _config: ApiConfig
+	private readonly _options: ApiClientOptions
 	private readonly _logger: Logger
 	private readonly _rateLimiter: RateLimiter
 
 	/**
 	 * Creates a new instance of the API client.
 	 *
-	 * @param config The configuration options for the API client.
+	 * @param options The configuration options for the API client.
 	 * @throws Error if the `authProvider` is not supplied in the configuration.
 	 */
-	constructor(config: ApiConfig) {
+	constructor(options: ApiClientOptions) {
 		// eslint-disable-next-line ts/no-unnecessary-condition
-		if (!config.authProvider)
+		if (!options.authProvider)
 			throw new Error('No auth provider given. Please supply the `authProvider` option.')
 
-		this._config = config
-		this._logger = createLogger({ context: 'da:api', ...config.loggerOptions })
+		this._options = options
+		this._logger = createLogger({ context: 'da:api', ...options.loggerOptions })
 
 		this._rateLimiter =
-			config.rateLimiter
+			options.rateLimiter
 			?? new TokenBucketLimiter({
 				limitOptions: {
 					capacity: 1,
@@ -56,7 +56,7 @@ export class ApiClient {
 					maxWaitMs: 25_000,
 				},
 				limitBehavior: 'enqueue',
-				loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
+				loggerOptions: { ...options.loggerOptions, context: 'da:api:limiter' },
 			})
 	}
 
@@ -64,7 +64,7 @@ export class ApiClient {
 	 * The authentication provider used by the client.
 	 */
 	public get authProvider(): AuthProvider {
-		return this._config.authProvider
+		return this._options.authProvider
 	}
 
 	/**
@@ -137,7 +137,7 @@ export class ApiClient {
 	): Promise<T> {
 		const userId = extractUserId(user)
 
-		const { authProvider } = this._config
+		const { authProvider } = this._options
 		const shouldAuth = callOptions.auth ?? true
 		let token: AccessTokenWithUserId | null = shouldAuth
 			? await authProvider.getAccessTokenForUser(userId, callOptions.scope
@@ -147,7 +147,7 @@ export class ApiClient {
 
 		if (!token) {
 			return await callDonationAlertsApi<T>(callOptions, undefined, {
-				...this._config.fetchOptions,
+				...this._options.fetchOptions,
 				...requestOptions?.fetchOptions,
 			})
 		}
@@ -173,7 +173,7 @@ export class ApiClient {
 		requestOptions?: DonationAlertsApiRequestOptions,
 	): Promise<Response> {
 		const fetchOptions = {
-			...this._config.fetchOptions,
+			...this._options.fetchOptions,
 			...requestOptions?.fetchOptions,
 		}
 		const type = callOptions.type ?? 'api'

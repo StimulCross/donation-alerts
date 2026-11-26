@@ -34,7 +34,7 @@ const apiClient = new ApiClient({
 });
 ```
 
-For a complete list of available configuration options, see the documentation for [ApiConfig](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiConfig.html).
+For a complete list of available configuration options, see the documentation for [ApiClientOptions](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html).
 
 ### Getting data
 
@@ -47,7 +47,7 @@ After creating the `ApiClient`, fetching data from the API becomes very straight
 - [merchandises](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html)
 
 > [!IMPORTANT]
-> Ensure that the user is registered with the authentication provider instance specified in the [ApiConfig](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiConfig.html). Otherwise, the library will not be able to retrieve the user's access token required for requests, and it will throw an [UnregisteredUserError](https://stimulcross.github.io/donation-alerts/classes/auth.UnregisteredUserError.html).
+> Ensure that the user is registered with the authentication provider instance specified in the [ApiClientOptions](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html). Otherwise, the library will not be able to retrieve the user's access token required for requests, and it will throw an [UnregisteredUserError](https://stimulcross.github.io/donation-alerts/classes/auth.UnregisteredUserError.html).
 
 ---
 
@@ -380,7 +380,7 @@ new TokenBucketLimiter({
 		refillRate: 0.95,
 	},
 	limitBehavior: 'enqueue',
-	loggerOptions: { ...config.loggerOptions, context: 'da:api:limiter' },
+	loggerOptions: { ...options.loggerOptions, context: 'da:api:limiter' },
 	queue: {
 		capacity: 20,
 		maxWaitMs: 25_000,
@@ -391,7 +391,7 @@ new TokenBucketLimiter({
 - A maximum of 20 requests can be enqueued at a time. If more requests are submitted, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [QUEUE_OVERFLOW](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code will be thrown
 - Each request expires after 25 seconds of waiting in the queue. When a request expires, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [EXPIRED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code is thrown
 
-If you have different requirements (for example, you have greater limits, or you need a distributed limiter across multiple processes), you can provide a custom rate limiter to the library via the [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiConfig.html#rateLimiter) option. The rate limiter **must** implement the [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) interface.
+If you have different requirements (for example, you have greater limits, or you need a distributed limiter across multiple processes), you can provide a custom rate limiter to the library via the [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html#rateLimiter) option. The rate limiter **must** implement the [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) interface.
 
 ```ts
 // All optional

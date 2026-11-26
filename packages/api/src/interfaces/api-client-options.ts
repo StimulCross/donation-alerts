@@ -6,7 +6,7 @@ import type { RateLimiter } from '@stimulcross/rate-limiter'
 /**
  * Configuration options for creating an {@link ApiClient}.
  */
-export interface ApiConfig {
+export interface ApiClientOptions {
 	/**
 	 * The authentication provider responsible for supplying access tokens to the client.
 	 *

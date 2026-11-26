@@ -58,7 +58,7 @@ export {
 export { DonationAlertsUser, type DonationAlertsUserJson } from './api/users/donation-alerts-user.js'
 
 export { DonationAlertsUsersApi } from './api/users/donation-alerts-users-api.js'
-export { type ApiConfig } from './interfaces/api-config.js'
+export { type ApiClientOptions } from './interfaces/api-client-options.js'
 
 export { type DonationAlertsApiPagination } from './interfaces/donation-alerts-api-pagination.js'
 export { type DonationAlertsApiRequestOptions } from './interfaces/donation-alerts-api-request-options.js'
