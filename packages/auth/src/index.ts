@@ -14,3 +14,6 @@ export {
 	refreshAccessToken,
 } from './utils/access-token-utils.js'
 export { compareScopes } from './utils/scope-utils.js'
+
+export { HttpError } from '@donation-alerts/api-call'
+export type { UserIdResolvable, UserIdResolvableType } from '@donation-alerts/common'

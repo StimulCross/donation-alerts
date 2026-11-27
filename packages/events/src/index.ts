@@ -25,3 +25,11 @@ export {
 } from './events/polls/donation-alerts-poll-update-event.js'
 export * from './types/client-events.js'
 export { type DisconnectOptions, UserEventsClient } from './user-events-client.js'
+
+export {
+	getRawData,
+	type Listener,
+	type Unsubscribe,
+	type UserIdResolvable,
+	type UserIdResolvableType,
+} from '@donation-alerts/common'
