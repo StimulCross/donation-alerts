@@ -4,33 +4,46 @@ A simple and efficient client for subscribing to various Donation Alerts events.
 
 ## Installation
 
+The events client uses `@donation-alerts/api`, which in turn uses `@donation-alerts/auth`. Install all three packages.
+
 Using `npm`:
 
 ```
-npm i @donation-alerts/events @donation-alerts/api
+npm i @donation-alerts/events @donation-alerts/api @donation-alerts/auth
 ```
 
 Using `yarn`:
 
 ```
-yarn add @donation-alerts/events @donation-alerts/api
+yarn add @donation-alerts/events @donation-alerts/api @donation-alerts/auth
 ```
 
 Using `pnpm`:
 
 ```
-pnpm add @donation-alerts/events @donation-alerts/api
+pnpm add @donation-alerts/events @donation-alerts/api @donation-alerts/auth
 ```
 
 ## Usage
 
-Create an [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html) and pass it to an [EventsClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html). Register each user with the API client's authentication provider and grant the scopes required by their channels.
+Create an [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html) and pass it to an [EventsClient](https://stimulcross.github.io/donation-alerts/classes/events.EventsClient.html). Register the user with the authentication provider before subscribing. Request `oauth-user-show` for the connection token and `oauth-donation-subscribe`, `oauth-goal-subscribe`, or `oauth-poll-subscribe` for the channels you use.
 
 ```ts
+import { ApiClient } from '@donation-alerts/api'
+import { StaticAuthProvider } from '@donation-alerts/auth'
 import { EventsClient } from '@donation-alerts/events'
 
-const eventsClient = new EventsClient({ apiClient })
 const userId = 123456789
+const authProvider = new StaticAuthProvider('<CLIENT_ID>')
+authProvider.addUser(userId, '<ACCESS_TOKEN>', [
+	'oauth-user-show',
+	'oauth-donation-subscribe',
+	'oauth-goal-subscribe',
+	'oauth-poll-subscribe',
+])
+
+const apiClient = new ApiClient({ authProvider })
+const eventsClient = new EventsClient({ apiClient })
 const userEventsClient = eventsClient.addUser(userId)
 ```
 
@@ -60,9 +73,11 @@ Call `unsubscribe()` on each subscription to remove its callback. When the last 
 
 Call `userEventsClient.connect()` to establish the WebSocket connection explicitly. Call `disconnect()` to close it and cancel unconfirmed subscriptions. A subsequent `connect()` restores confirmed subscriptions. `reconnect()` performs both operations in sequence. To close subscriptions permanently, pass `{ removeSubscriptions: true }` to `disconnect()` or `reconnect()`.
 
+The client requests connection tokens and private channel authorization through its `ApiClient` with `Priority.Highest`. If the transport reconnects automatically, pending authorization for the previous connection is cancelled and channels are authorized for the new connection.
+
 `subscription.isSubscribed` reports whether the connection and channel are active. `subscription.isClosed` reports whether the subscription has been removed permanently.
 
-Use `getUserClient(userId)` for an optional lookup or `requireUserClient(userId)` when the user must be registered. `removeUser(userId)` disposes the user's client, removes their subscriptions and listeners, and unregisters the user. Call `removeAllUsers()` to dispose all registered clients.
+Use `getUserClient(userId)` for an optional lookup or `requireUserClient(userId)` when the user must be registered. Await `removeUser(userId)` to dispose the user's client and unregister them from `EventsClient`. Await `removeAllUsers()` to dispose all registered event clients. Manage stored tokens separately through the authentication provider.
 
 ### Connection events
 
@@ -84,54 +99,24 @@ The multi-user `disconnect` event includes the user ID before the reason and rec
 
 ### Serialization
 
-Each data instance (event) returned by the library is immutable and exposes its data through getters, ensuring that properties cannot be reassigned. For convenience, every data instance implements a `toJSON()` method, which serializes the instance into a plain JavaScript object representation of the data.
+Event models expose fields through getters. Their `toJSON()` methods return a plain object suitable for serialization.
 
 This method is automatically invoked when the instance is passed to `JSON.stringify()`. In Node.js, it is also used when the instance is logged via `console.log()`, utilizing the `util.inspect` mechanism.
 
 > [!TIP]
 > If you wish to explore the structure of the data instance, it is always preferable to refer to the [official documentation](https://stimulcross.github.io/donation-alerts) rather than relying on logging. A data instance may include additional utility methods that are not serialized by `toJSON()`. The documentation also provides detailed descriptions of all available properties and methods.
 
-Also, each data instance retains the original event data received from the Donation Alerts Centrifugo API. This raw data is hidden and immutable but can be accessed via the [`getRawData`](https://stimulcross.github.io/donation-alerts/functions/common.getRawData.html) function provided by the [`@donation-alerts/common`](https://stimulcross.github.io/donation-alerts/modules/common.html) package:
+Use [`getRawData`](https://stimulcross.github.io/donation-alerts/functions/events.getRawData.html) from `@donation-alerts/events` to get a deep copy of an event's original payload.
 
 ```ts
-import { getRawData } from '@donation-alerts/common';
+import { getRawData } from '@donation-alerts/events'
 
 await userEventsClient.subscribe('donation', event => {
 	console.log(getRawData(event))
 })
 ```
 
-At the time of writing, the output resembles the following structure:
-
-```ts
-interface DonationEventRawData {
-	id: number;
-	name: 'Donations';
-	username: string;
-	message: string;
-	message_type: string;
-	payin_system: { title: string } | null;
-	amount: number;
-	currency: string;
-	is_shown: 0 | 1;
-	amount_in_user_currency: number;
-	recipient_name: string;
-	recipient: {
-		user_id: number;
-		code: string;
-		name: string;
-		avatar: string;
-	};
-	created_at: string;
-	shown_at: string | null;
-	reason: string;
-}
-```
-
-As you may notice, the raw response includes some fields that are neither directly exposed by the library nor mentioned in Donation Alerts' official [documentation](https://www.donationalerts.com/apidoc).
-
-> [!WARNING]
-> For best practices, avoid depending on undocumented fields, as their structure or availability may change over time.
+The payload can include fields that Donation Alerts may change outside its documented API.
 
 ---
 

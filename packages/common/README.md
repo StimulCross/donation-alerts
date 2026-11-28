@@ -1,6 +1,6 @@
 # Donation Alerts - Common
 
-This package provides a set of shared utilities and type definitions used across the [@donation-alerts](https://github.com/StimulCross/donation-alerts) packages. Although it is primarily intended for internal use, you might find some of its types and utilities useful in your own code.
+This package provides shared types, locale metadata, and [`getRawData`](https://stimulcross.github.io/donation-alerts/functions/common.getRawData.html) for reading a deep copy of the original payload of an API model or event. Install it directly when your application imports from `@donation-alerts/common`.
 
 ## Installation
 

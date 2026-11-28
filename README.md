@@ -12,13 +12,13 @@ Get started with the core packages that unlock the full potential of Donation Al
 
 - [@donation-alerts/api](https://stimulcross.github.io/donation-alerts/modules/api.html) – A library for interacting with the Donation Alerts API. It allows you to perform all standard API actions, such as fetching user data and donations, and send custom alerts, through an easy and structured interface.
 
+- [@donation-alerts/auth](https://stimulcross.github.io/donation-alerts/modules/auth.html) – Supplies authentication providers for the API client, including a provider that refreshes access tokens.
+
 - [@donation-alerts/events](https://stimulcross.github.io/donation-alerts/modules/events.html) – Provides tools for subscribing to and processing real-time events. Use this library to listen for donation alerts, goal updates, or other live events in your application with minimum setup.
 
 ## Additional packages
 
-- [@donation-alerts/auth](https://stimulcross.github.io/donation-alerts/modules/auth.html) – Handles user authentication and token management. It supports auto-refreshing access tokens.
-
-- [@donation-alerts/api-call](https://stimulcross.github.io/donation-alerts/modules/api_call.html) – Simplifies working with API requests by providing a few helpful utility functions.
+- [@donation-alerts/api-call](https://stimulcross.github.io/donation-alerts/modules/api-call.html) – Simplifies working with API requests by providing a few helpful utility functions.
 
 - [@donation-alerts/common](https://stimulcross.github.io/donation-alerts/modules/common.html) – Provides shared utilities and types to other Donation Alerts packages.
 

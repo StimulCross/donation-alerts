@@ -1,4 +1,4 @@
-# Donation Alerts - Api Call
+# Donation Alerts - API Call
 
 A lightweight wrapper for making API calls to Donation Alerts.
 
@@ -28,15 +28,15 @@ pnpm add @donation-alerts/api-call
 
 You can call the Donation Alerts API in two ways:
 
-1. **Using `callDonationAlertsApiRaw()`**: This function returns the native `Response` object from the Fetch API.
+1. **`callDonationAlertsApiRaw()`** returns the Fetch API's `Response`. Check `response.ok` or `response.status` to handle HTTP errors.
 
-2. **Using `callDonationAlertsApi<T>()`**: This function returns only the payload data, which you can type via the generic parameter `T`.
+2. **`callDonationAlertsApi<T>()`** parses the complete JSON response, including any top-level `data` or pagination fields. It throws `HttpError` for unsuccessful HTTP responses and returns `undefined` for a 204 response or an empty body. Include `undefined` in `T` when an empty body is possible.
 
 Both functions accept the following arguments:
 
-- **`options`**: [DonationAlertsApiCallOptions](https://stimulcross.github.io/donation-alerts/interfaces/api_call.DonationAlertsApiCallOptions.html)
+- **`options`**: [DonationAlertsApiCallOptions](https://stimulcross.github.io/donation-alerts/interfaces/api-call.DonationAlertsApiCallOptions.html)
 - **`accessToken`** (optional): string
-- **`fetchOptions`** (optional): [DonationAlertsCallFetchOptions](https://stimulcross.github.io/donation-alerts/types/api_call.DonationAlertsCallFetchOptions.html)
+- **`fetchOptions`** (optional): [DonationAlertsCallFetchOptions](https://stimulcross.github.io/donation-alerts/types/api-call.DonationAlertsCallFetchOptions.html)
 
 ### Example: Fetching Raw Data
 
@@ -56,31 +56,28 @@ const response = await callDonationAlertsApiRaw(
 // 'response' is the native Response object from the Fetch API.
 ```
 
-### Example: Fetching Mapped Payload Data
+### Example: Parsing a JSON response
 
-To receive only the mapped payload data, you can do the following:
+The user profile endpoint returns a JSON object with a top-level `data` field.
 
 ```ts
 import { callDonationAlertsApi } from '@donation-alerts/api-call';
 
-// Define an interface representing the expected payload.
-interface PayloadData {
-	// ...
+interface UserResponse {
+	data: { id: number; name: string };
 }
 
-const response = await callDonationAlertsApi<PayloadData>(
-	{
-		url: '<endpoint>',
-	},
+const response = await callDonationAlertsApi<UserResponse>(
+	{ url: 'user/oauth' },
 	'<YOUR_ACCESS_TOKEN>',
 );
 
-// 'response' is mapped to the PayloadData interface.
+console.log(response.data.id);
 ```
 
 > [!NOTE]
-> The above function may throw an [HttpError](https://stimulcross.github.io/donation-alerts/classes/api_call.HttpError.html), which you should catch and handle accordingly.
+> The type argument describes the JSON shape for TypeScript. Use runtime validation when you need to verify the response. [HttpError](https://stimulcross.github.io/donation-alerts/classes/api-call.HttpError.html) is available from `@donation-alerts/api-call`.
 
 ---
 
-For more detailed information, please refer to the [documentation](https://stimulcross.github.io/donation-alerts/modules/api_call.html).
+For more detailed information, please refer to the [documentation](https://stimulcross.github.io/donation-alerts/modules/api-call.html).

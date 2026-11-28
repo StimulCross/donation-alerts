@@ -1,5 +1,6 @@
 {
 	"extends": ["../../typedoc.base.json"],
 	"entryPoints": ["src/index.ts"],
+	"intentionallyNotExported": ["DonationAlertsDonationData", "DonationAlertsResponseWithMeta"],
 	"name": "api"
 }

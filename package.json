@@ -23,7 +23,7 @@
 		"preversion": "pnpm run rebuild && pnpm run lint && pnpm run check-types && pnpm run test",
 		"postversion": "pnpm i",
 		"prepublishOnly": "pnpm run rebuild && pnpm run lint && pnpm run check-types && pnpm run test",
-		"docs": "del-cli docs && typedoc && node fix-docs.mjs",
+		"docs": "typedoc --treatWarningsAsErrors",
 		"clean:docs": "rimraf ./docs",
 		"test": "vitest run",
 		"test:verbose": "vitest run --reporter verbose --logHeapUsage",

@@ -33,7 +33,7 @@ Two built-in providers are available:
 - [StaticAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.StaticAuthProvider.html)
 - [RefreshingAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.RefreshingAuthProvider.html)
 
-If these implementations do not suit your requirements — such as when you need to share authentication data across multiple processes — you can implement your own provider (e.g., using Redis) that adheres to the [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html) interface.
+To share token data across processes, configure `RefreshingAuthProvider` with a shared storage adapter. You can also implement the [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html) interface for custom authentication behavior.
 
 > [!IMPORTANT]
 > Before using the provider, you must register your application in [Donation Alerts OAuth server](https://www.donationalerts.com/application/clients) and obtain a client ID and a client secret. Learn more in the [Authorization section](https://www.donationalerts.com/apidoc#authorization__authorization_code).
@@ -53,14 +53,10 @@ const authProvider = new StaticAuthProvider('<CLIENT_ID>');
 You can also specify an array of required scopes for the registering tokens:
 
 ```ts
-const authProvider = new StaticAuthUser('<CLIENT_ID>', ['oauth-user-show', 'oauth-donation-index']);
+const authProvider = new StaticAuthProvider('<CLIENT_ID>', ['oauth-user-show', 'oauth-donation-index']);
 ```
 
-If a token is registered without all the required scopes, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
-
-If no scopes are specified, scope validation is skipped.
-
-It is recommended to always set scopes for added tokens so that the library can verify that the token meets the requested scopes.
+Pass the scopes granted to each token when registering it. If the supplied list lacks a scope required by the provider, registration throws [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html). Omitting the token's scope list skips local scope validation.
 
 #### Managing Users
 
@@ -91,22 +87,19 @@ The `StaticAuthProvider` offers several methods to manage users:
 
 #### Retrieving Access Tokens
 
-After a user is registered, you can retrieve their access token by using the [getAccessTokenForUser](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html#getAccessTokenForUser) method:
+After a user is registered, you can retrieve their access token by using the [getAccessTokenForUser](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html#getaccesstokenforuser) method:
 
 ```ts
 const token = await authProvider.getAccessTokenForUser(123456789);
 ```
 
-This method also accepts an optional array of scopes as the second argument. If you provide scopes, the provider verifies that the token is valid for those scopes. If not, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
+Pass required scopes as the second argument. If the registered token has a known scope list and any required scope is missing, the provider throws [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html).
 
 For example:
 
 ```ts
 // Register token with 'oauth-user-show' and 'oauth-donation-index' scopes
-authProvider.addUser(123456789, {
-	accessToken: '<ACCESS_TOKEN>',
-	scopes: ['oauth-user-show', 'oauth-donation-index'],
-});
+authProvider.addUser(123456789, '<ACCESS_TOKEN>', ['oauth-user-show', 'oauth-donation-index']);
 
 // Attempting to retrieve the token with an additional required scope
 // will throw a 'MissingScopeError' if the token lacks 'oauth-custom_alert-store'
@@ -124,7 +117,7 @@ To instantiate a `RefreshingAuthProvider`, configure it with a [RefreshingAuthPr
 - **clientId** – Your Donation Alerts application's client ID.
 - **clientSecret** – Your Donation Alerts application's client secret.
 - **redirectUri** (optional) – Your application's redirect URI, used in the `addUserForCode` method to exchange an authorization code for an access token.
-- **scopes** (optional) – An array of scopes that all registering tokens must be valid for.
+- **scopes** (optional) – Scopes required at registration when the token's scopes are supplied.
 - **storage** (optional) – An adapter that stores user tokens. Defaults to in-memory storage. When multiple processes share an adapter backed by Redis or a similar service, implement both `acquireLock` and `releaseLock` to serialize token updates for each user across processes. See [AuthStorage](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthStorage.html).
 
 ```ts
@@ -161,7 +154,7 @@ const authProvider = new RefreshingAuthProvider({
   });
   ```
 
-  If `expiresIn` and `obtainmentTimestamp` are unknown, set them to `0` to force a token refresh on first access.
+  `expiresIn` is in seconds. `obtainmentTimestamp` is milliseconds since the Unix epoch. If both are unknown, set them to `0` to trigger a token refresh on first access.
 
   Since there is no dynamic way to verify token scopes, if you require scope validation, ensure valid scopes are provided when adding the token. It is recommended to store the token along with its valid scopes and obtainment timestamp in persistent storage (e.g., a database) after the authentication process.
 
@@ -182,12 +175,12 @@ const authProvider = new RefreshingAuthProvider({
   });
   ```
 
-  The user will be fetched internally followed by adding it to the provider with the given token data.
+  The provider refreshes an expired access token before using it to look up the user and store their credentials.
 
   This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 > [!WARNING]
-> The token must be valid for the `oauth-user-show` scope to fetch user data; otherwise, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
+> The profile lookup requires the `oauth-user-show` scope. If Donation Alerts rejects the request, the provider propagates [HttpError](https://stimulcross.github.io/donation-alerts/classes/api-call.HttpError.html), available from `@donation-alerts/auth`.
 
 - **addUserForCode**
 
@@ -201,14 +194,14 @@ const authProvider = new RefreshingAuthProvider({
   ]);
   ```
 
-  The `addUserForCode` method accepts an array of scopes as its second argument; these will be compared against the provider's scopes (if specified).
+  Pass the scopes granted during authorization as the optional second argument. When provided, the list is checked against the provider's configured scopes during registration.
 
   This method exchanges the code for an access token, retrieves the user associated with the token, and adds them to the auth provider.
 
   This method returns an [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
 > [!WARNING]
-> The token must include the `oauth-user-show` scope to fetch user data; otherwise, a [MissingScopeError](https://stimulcross.github.io/donation-alerts/classes/auth.MissingScopeError.html) will be thrown.
+> Include `oauth-user-show` in the authorization request so the provider can look up the user after exchanging the code.
 
 - **removeUser**
 
@@ -242,6 +235,8 @@ const authProvider = new RefreshingAuthProvider({
 
   Returns a [AccessTokenWithUserId](https://stimulcross.github.io/donation-alerts/interfaces/auth.AccessTokenWithUserId.html) object.
 
+  When retrying a request after a rejected token, pass that token as the second argument. The provider reuses a different, still valid token if another operation has already refreshed it.
+
 #### Events
 
 The provider emits `refresh` after storing a refreshed access token or a token obtained by exchanging an authorization code.
@@ -266,7 +261,7 @@ This package also provides some utility functions you may find useful if you han
 - **[getTokenExpiryDate](https://stimulcross.github.io/donation-alerts/functions/auth.getTokenExpiryDate.html)** – Calculates the expiration date of the access token as a `Date` object.
 - **[isAccessTokenExpired](https://stimulcross.github.io/donation-alerts/functions/auth.isAccessTokenExpired.html)** – Checks whether the given access token is expired.
 - **[getAccessToken](https://stimulcross.github.io/donation-alerts/functions/auth.getAccessToken.html)** – Obtains an access token using client credentials and an authorization code.
-- **[refreshAccessToken](https://stimulcross.github.io/donation-alerts/functions/auth.refreshAccessToken.html)** – Refreshes an expired access token using the refresh token.
+- **[refreshAccessToken](https://stimulcross.github.io/donation-alerts/functions/auth.refreshAccessToken.html)** – Exchanges a refresh token for a new access token.
 - **[compareScopes](https://stimulcross.github.io/donation-alerts/functions/auth.compareScopes.html)** – Compares and verifies the token's scopes against requested scopes.
 
 ---

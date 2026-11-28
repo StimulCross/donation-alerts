@@ -1,6 +1,6 @@
 # Donation Alerts - API
 
-A fully-featured API client that enables seamless access to the Donation Alerts API. This library offers complete coverage of all available API endpoints.
+A client for the Donation Alerts REST API with typed methods for users, donations, custom alerts, Centrifugo channel authorization, and merchandise.
 
 ## Installation
 
@@ -24,14 +24,16 @@ pnpm add @donation-alerts/api @donation-alerts/auth
 
 ## Usage
 
-To instantiate an [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html), you need to provide an [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html) instance. For detailed instructions on setting up an `AuthProvider`, please refer to the [Authentication](https://stimulcross.github.io/donation-alerts/modules/auth.html) documentation.
+Create an [ApiClient](https://stimulcross.github.io/donation-alerts/classes/api.ApiClient.html) with an [AuthProvider](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthProvider.html). Import providers, the `AuthProvider` interface, and authentication errors such as `UnregisteredUserError` from `@donation-alerts/auth`.
 
 ```ts
 import { ApiClient } from '@donation-alerts/api';
+import { StaticAuthProvider } from '@donation-alerts/auth';
 
-const apiClient = new ApiClient({
-	authProvider: authProvider,
-});
+const authProvider = new StaticAuthProvider('<CLIENT_ID>');
+authProvider.addUser(123456789, '<ACCESS_TOKEN>', ['oauth-user-show', 'oauth-donation-index']);
+
+const apiClient = new ApiClient({ authProvider });
 ```
 
 For a complete list of available configuration options, see the documentation for [ApiClientOptions](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html).
@@ -44,7 +46,7 @@ After creating the `ApiClient`, fetching data from the API becomes very straight
 - [donations](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonationsApi.html)
 - [customAlerts](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCustomAlertsApi.html)
 - [centrifugo](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html)
-- [merchandises](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html)
+- [merchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html)
 
 > [!IMPORTANT]
 > Ensure that the user is registered with the authentication provider instance specified in the [ApiClientOptions](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html). Otherwise, the library will not be able to retrieve the user's access token required for requests, and it will throw an [UnregisteredUserError](https://stimulcross.github.io/donation-alerts/classes/auth.UnregisteredUserError.html).
@@ -79,34 +81,19 @@ There are multiple ways to retrieve a user's donations.
 
 ##### getDonations
 
-The [getDonations](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonationsApi.html#getDonations) method accepts a user ID as its first argument:
+The [getDonations](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonationsApi.html#getdonations) method accepts a user ID as its first argument:
 
 ```ts
 const userId = 123456789;
 const donations = await apiClient.donations.getDonations(userId);
 ```
 
-This returns an array of [DonationAlertsDonation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonation.html) objects.
-
-This method returns an array of [DonationAlertsDonation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonation.html) objects. By default, only the first page of donations is returned; to request a specific page, pass pagination options as the second argument:
+The result contains an array of [DonationAlertsDonation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonation.html) objects in `data` and page metadata in `pagination`. To request a specific page, pass pagination options as the second argument.
 
 ```ts
 const userId = 123456789;
 const donations = await apiClient.donations.getDonations(userId, { page: 2 });
 ```
-
-##### getAllDonations
-
-If you need to fetch all donations at once, you can use the [getAllDonations](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonationsApi.html#getAllDonations) method:
-
-```ts
-const donations = await apiClient.donations.getAllDonations(123456789);
-```
-
-This returns an array of [DonationAlertsDonation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsDonation.html) objects.
-
-> [!WARNING]
-> Use this method with caution. Retrieving all donations can result in a significant amount of data and may take a long time, potentially causing performance issues or application crashes.
 
 ##### createDonationsPaginator
 
@@ -119,10 +106,10 @@ const paginator = apiClient.donations.createDonationsPaginator(userId);
 
 Once you have a paginator instance, you can navigate between pages using its methods:
 
-- [getNext](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getNext) – Retrieves the next page. Returns an empty array if there are no further pages.
-- [getPrev](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getPrev) – Retrieves the previous page. If already on the first page, it returns that same page.
-- [getPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getPage) – Retrieves a specific page. If the page does not exist, it returns an empty array.
-- [getAll](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getAll) – Retrieves all available donations. Use with caution due to potential performance drawbacks.
+- [getNext](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getnext) – Retrieves the next page. Returns an empty array if there are no further pages.
+- [getPrev](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getprev) – Retrieves the previous page. If already on the first page, it returns that same page.
+- [getPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getpage) – Retrieves a specific page. If the page does not exist, it returns an empty array.
+- [getAll](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#getall) – Retrieves all available donations. Use with caution due to potential performance drawbacks.
 
 ```ts
 const nextPage = await paginator.getNext();
@@ -142,7 +129,7 @@ for await (const page of paginator) {
 }
 ```
 
-In addition, the paginator provides useful properties to inspect the current state, such as [currentPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#currentPage), [totalPages](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#totalPages), [perPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#perPage), and others. For a complete list of available properties and methods, refer to the paginator [documentation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html).
+In addition, the paginator provides useful properties to inspect the current state, such as [currentPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#currentpage), [totalPages](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#totalpages), [perPage](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#perpage), and others. For a complete list of available properties and methods, refer to the paginator [documentation](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html).
 
 You can reset the paginator’s state at any time using the [reset](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsApiPaginator.html#reset) method:
 
@@ -179,7 +166,7 @@ Donation Alerts supports real-time notifications over the WebSocket protocol. To
 > [!TIP]
 > If you need to listen to real-time Donation Alerts notifications, consider using the [@donation-alerts/events](https://stimulcross.github.io/donation-alerts/modules/events.html) package. It offers a straightforward way to subscribe to Donation Alerts channels without additional configuration.
 
-To subscribe to private channels, use the [subscribeUserToPrivateChannels](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeUserToPrivateChannels) method:
+To subscribe to private channels, use the [subscribeUserToPrivateChannels](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeusertoprivatechannels) method:
 
 ```ts
 const userId = 123456789;
@@ -216,9 +203,9 @@ In this case, the library won't transform the channel.
 
 In addition to this generic method, there are specialized methods to subscribe to specific notification channels:
 
-- [subscribeUserToDonationAlertEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeUserToDonationAlertEvents)
-- [subscribeUserToGoalUpdateEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeUserToGoalUpdateEvents)
-- [subscribeUserToPollUpdateEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeUserToPollUpdateEvents)
+- [subscribeUserToDonationAlertEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeusertodonationalertevents)
+- [subscribeUserToGoalUpdateEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeusertogoalupdateevents)
+- [subscribeUserToPollUpdateEvents](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsCentrifugoApi.html#subscribeusertopollupdateevents)
 
 For example:
 
@@ -242,15 +229,18 @@ These methods also accept [DonationAlertsCentrifugoSubscribeOptions](https://sti
 
 DonationAlerts enables merchants to sell their merchandise by providing API methods to create or update products and to send sale notifications.
 
+Signed merchandise operations use the client secret from `apiClient.authProvider`. Configure a `RefreshingAuthProvider` with your application's client secret before running these examples.
+
 #### Creating merchandise
 
-To create merchandise, use the [createMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#createMerchandise) method:
+To create merchandise, use the [createMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#createmerchandise) method:
 
 ```ts
-const userId = 123456789;
-const clientSecret = 'SUPER_SECRET_STRING';
+import type { DonationAlertsCreateMerchandiseData } from '@donation-alerts/api';
 
-const merchadiseData: DonationAlertsCreateMerchandiseData = {
+const userId = 123456789;
+
+const merchandiseData: DonationAlertsCreateMerchandiseData = {
 	merchantIdentifier: '<MERCHANT_ID>',
 	merchandiseIdentifier: '<MERCHANDISE_ID>',
 	title: {
@@ -263,11 +253,11 @@ const merchadiseData: DonationAlertsCreateMerchandiseData = {
 	priceUser: 5,
 	priceService: 2,
 	url: '<MERCHANDISE_WEB_PAGE_URL>',
-	imgUrl: '<IMAGE_URL>',
+	imageUrl: '<IMAGE_URL>',
 	endTimestamp: 1660632051919,
 };
 
-const createdMerchandise = await apiClient.merchandise.createMerchandise(userId, clientSecret, merchadiseData);
+const createdMerchandise = await apiClient.merchandise.createMerchandise(userId, merchandiseData);
 ```
 
 For details on all available merchandise options, see the [DonationAlertsCreateMerchandiseData](https://stimulcross.github.io/donation-alerts/interfaces/api.DonationAlertsCreateMerchandiseData.html) documentation.
@@ -277,14 +267,15 @@ For details on all available merchandise options, see the [DonationAlertsCreateM
 
 #### Updating merchandise
 
-Updating merchandise is straightforward with the [updateMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#updateMerchandise) method:
+Updating merchandise is straightforward with the [updateMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#updatemerchandise) method:
 
 ```ts
+import type { DonationAlertsUpdateMerchandiseData } from '@donation-alerts/api';
+
 const userId = 123456789;
 const merchandiseId = '987654321';
-const clientSecret = 'SUPER_SECRET_STRING';
 
-const merchadiseData: DonationAlertsUpdateMerchandiseData = {
+const merchandiseData: DonationAlertsUpdateMerchandiseData = {
 	title: {
 		en_US: 'Updated English Title',
 		ru_RU: 'Обновленный русский заголовок',
@@ -292,25 +283,25 @@ const merchadiseData: DonationAlertsUpdateMerchandiseData = {
 	isActive: false,
 };
 
-const createdMerchandise = await apiClient.merchandise.updateMerchandise(
+const updatedMerchandise = await apiClient.merchandise.updateMerchandise(
 	userId,
-	clientSecret,
 	merchandiseId,
-	merchadiseData,
+	merchandiseData,
 );
 ```
 
-Unlike [DonationAlertsCreateMerchandiseData](https://stimulcross.github.io/donation-alerts/interfaces/api.DonationAlertsCreateMerchandiseData.html), all fields in [DonationAlertsUpdateMerchandiseData](https://stimulcross.github.io/donation-alerts/interfaces/api.DonationAlertsUpdateMerchandiseData.html) are optional, allowing you to update only the desired values.
+Unlike [DonationAlertsCreateMerchandiseData](https://stimulcross.github.io/donation-alerts/interfaces/api.DonationAlertsCreateMerchandiseData.html), all fields in [DonationAlertsUpdateMerchandiseData](https://stimulcross.github.io/donation-alerts/types/api.DonationAlertsUpdateMerchandiseData.html) are optional, allowing you to update only the desired values.
 
 #### Creating or updating merchandise
 
-A combined [createOrUpdateMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#createOrUpdateMerchandise) method which allows updating merchandise, or create if it doesn't exist yet:
+A combined [createOrUpdateMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#createorupdatemerchandise) method which allows updating merchandise, or create if it doesn't exist yet:
 
 ```ts
-const userId = 123456789;
-const clientSecret = 'SUPER_SECRET_STRING';
+import type { DonationAlertsCreateMerchandiseData } from '@donation-alerts/api';
 
-const merchadiseData: DonationAlertsCreateMerchandiseData = {
+const userId = 123456789;
+
+const merchandiseData: DonationAlertsCreateMerchandiseData = {
 	merchantIdentifier: '<MERCHANT_ID>',
 	merchandiseIdentifier: '<MERCHANDISE_ID>',
 	title: {
@@ -323,20 +314,21 @@ const merchadiseData: DonationAlertsCreateMerchandiseData = {
 	priceUser: 5,
 	priceService: 2,
 	url: '<MERCHANDISE_WEB_PAGE_URL>',
-	imgUrl: '<IMAGE_URL>',
+	imageUrl: '<IMAGE_URL>',
 	endTimestamp: 1660632051919,
 };
 
-const merchandise = await apiClient.merchandise.createOrUpdateMerchandise(userId, clientSecret, merchadiseData);
+const merchandise = await apiClient.merchandise.createOrUpdateMerchandise(userId, merchandiseData);
 ```
 
 #### Sending sale notifications
 
-To send a merchandise sale notification, use the [sendSaleAlert](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#sendSaleAlert) method:
+To send a merchandise sale notification, use the [sendSaleAlert](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#sendsalealert) method:
 
 ```ts
+import type { DonationAlertsSendMerchandiseSaleAlertData } from '@donation-alerts/api';
+
 const userId = 123456789;
-const clientSecret = 'SUPER_SECRET_STRING';
 
 const alertData: DonationAlertsSendMerchandiseSaleAlertData = {
 	externalId: '<UNIQUE_ID_GENERATED_BY_DEVELOPER>',
@@ -347,7 +339,7 @@ const alertData: DonationAlertsSendMerchandiseSaleAlertData = {
 	username: '<USERNAME>',
 };
 
-await apiClient.merchandise.sendSaleAlert(userId, clientSecret, alertData);
+await apiClient.merchandise.sendSaleAlert(userId, alertData);
 ```
 
 #### Getting user data from a promocode
@@ -366,8 +358,7 @@ For a complete list of available alert data fields, refer to the [DonationAlerts
 
 ### Rate Limits
 
-According to the [official documentation](https://www.donationalerts.com/apidoc#introduction__http_api_requests__limitations), Donation Alerts API allows up to 60 requests per minute per application, which translates to 1 request
-per second.
+The Donation Alerts API allows up to 60 requests per minute per application. [Donation Alerts request limits](https://www.donationalerts.com/apidoc#introduction__http_api_requests__limitations)
 
 By default, the rate limiter starts requests at a sustained rate of 0.95 per second. Requests that cannot start immediately wait in a bounded queue.
 
@@ -391,108 +382,79 @@ new TokenBucketLimiter({
 - A maximum of 20 requests can be enqueued at a time. If more requests are submitted, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [QUEUE_OVERFLOW](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#queueoverflow) code will be thrown
 - Each request expires after 25 seconds of waiting in the queue. When a request expires, a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [EXPIRED](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code is thrown
 
-If you have different requirements (for example, you have greater limits, or you need a distributed limiter across multiple processes), you can provide a custom rate limiter to the library via the [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html#rateLimiter) option. The rate limiter **must** implement the [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) interface.
+The default scheduler uses weighted priorities. The events client uses `Priority.Highest` when fetching connection tokens and authorizing private channels. To always start the highest-priority eligible request first, install `@stimulcross/rate-limiter@~0.2.0` and pass a limiter with `priorityMode: 'strict'`.
 
 ```ts
-// All optional
-export interface RateLimiterRunOptions {
-	id?: string;
-	key?: string;
-	limitBehavior?: LimitBehavior;
-	priority?: Priority;
-	signal?: AbortSignal;
-	maxWaitMs?: number;
-}
+import { ApiClient } from '@donation-alerts/api'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 
-export interface RateLimiter<TStatus extends object = object> {
-	run<T>(task: () => T | PromiseLike<T>, options?: RateLimiterRunOptions): Promise<T>;
-	clear(key?: string): Promise<void>;
-	getStatus?(key?: string): Promise<TStatus>;
-	destroy?(): Promise<void>;
-}
+const apiClient = new ApiClient({
+	authProvider,
+	rateLimiter: new TokenBucketLimiter({
+		limitOptions: { capacity: 1, refillRate: 0.95 },
+		queue: { capacity: 20, maxWaitMs: 25_000 },
+		limitBehavior: 'enqueue',
+		priorityMode: 'strict',
+	}),
+})
 ```
 
-Alternatively, you can use any suitable limiter from the [`@stimulcross/rate-limiter`](https://github.com/StimulCross/rate-limiter) package. All of them are already implementing the [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) interface.
+Strict priority changes the order of queued starts. The request rate, queue capacity and wait deadlines still apply. During a stream of higher-priority requests, lower-priority calls can expire in the queue.
+
+`ApiClient` applies its limiter to calls of type `api`. The auth provider makes its own requests, including OAuth exchanges, token refreshes and the profile lookup when registering a user from a token or authorization code.
+
+Share a limiter across clients using the same application quota. For a quota shared across processes, provide a distributed implementation of [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) through [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html#ratelimiter).
+
+Import the `RateLimiter` and `RateLimiterRunOptions` types from `@donation-alerts/api` when implementing a custom limiter. [RateLimiterRunOptions reference](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiterRunOptions.html)
 
 ### Request Options
 
-Each API method accepts additional options as the last argument.
+Methods that make requests accept additional options as their last argument.
 
 ##### Fetch options
 
-You can pass additional options to the underlying [fetch](https://developer.mozilla.org/en-US/docs/Web/API/WindowOrWorkerGlobalScope/fetch) call via the `fetchOptions` property. For example, you can set an abort signal to cancel the request:
+You can pass additional options to the underlying [fetch](https://developer.mozilla.org/en-US/docs/Web/API/WindowOrWorkerGlobalScope/fetch) call via `fetchOptions`. Pass the same signal through `rateLimiterOptions` to cancel the request while it is queued as well.
 
 ```ts
 const abortController = new AbortController();
-const userId = 123456789;
+const { signal } = abortController;
+const donations = apiClient.donations.getDonations(123456789, {}, {
+	fetchOptions: { signal },
+	rateLimiterOptions: { signal },
+});
 
-try {
-	const result = await apiClient.donationAlerts.getDonationAlerts(userId, {
-		fetchOptions: {
-			signal: abortController.signal,
-		},
-	});
-} catch (e) {
-	if (e instanceof DOMException && e.name === 'AbortError') {
-		// handle abort error
-	}
-}
-
-// somewhere else
-abortController.abort();
+// Call abortController.abort() from another handler while the request is pending.
+await donations;
 ```
 
-Another trick is to set timeout and combine it with abort controller signal:
+Combine the manual signal with a timeout to apply a deadline to both queueing and fetching.
 
 ```ts
 const abortController = new AbortController();
-const userId = 123456789;
-const timeoutMs = 10_000;
-
-try {
-	const result = await apiClient.donationAlerts.getDonationAlerts(userId, {
-		fetchOptions: {
-			// apply both timeout signal and abort controller signal for manual cancellation
-			signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), abortController.signal]),
-		},
-	});
-} catch (e) {
-	if (e instanceof DOMException) {
-		switch (e.name) {
-			case 'AbortError':
-				// handle abort error
-				break;
-
-			case 'TimeoutError':
-				// handle timeout error
-				break;
-
-			default:
-				// handle other errors
-				break;
-		}
-	}
-
-	throw e;
-}
-
-// somewhere else
-abortController.abort();
+const signal = AbortSignal.any([AbortSignal.timeout(10_000), abortController.signal]);
+const donations = await apiClient.donations.getDonations(123456789, {}, {
+	fetchOptions: { signal },
+	rateLimiterOptions: { signal },
+});
 ```
+
+If the abort signal fires while the request is queued, the default limiter rejects with `RateLimitErrorCode.Cancelled`. Once the fetch starts, it rejects with the abort reason.
 
 #### Rate limiter options
 
 The default rate limiter implementation supports the following options for all API methods:
 
+- `id` assigns a diagnostic identifier to the request.
+- `key` selects a quota bucket. Use the same key for requests that share one application quota.
 - `limitBehavior` - overrides the default limit behavior. Can be set to `enqueue` (default) or `reject`. If set to `reject`, the rate limiter will throw a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [LimitExceeded](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#limitexceeded) code when the limit is reached.
 - `priority` - sets the priority of the request. Can be set to:
   - `Priority.Highest` or `5`
-    - `Priority.High` or `4`
-    - `Priority.Normal` or `3` (default)
-    - `Priority.Low` or `2`
-    - `Priority.Lowest` or `1`
-- `signal` - an optional [AbortSignal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to cancel the request. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [Canceled](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#cancelled) code when the request is cancelled. **Note:** this applies only to the time spent waiting in the queue and does not affect execution time. Pass the signal to the [Fetch options](#fetch-options) if you want to cancel the request itself.
-- `maxWaitMs` - an optional maximum time to wait for the request to be processed. This does not affect execution time, but only the time spent waiting in the queue. Throws a [RateLimitError](https://stimulcross.github.io/donation-alerts/classes/api.RateLimitError.html) with [Expired](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) code when the request expires. Defaults to 30 seconds.
+  - `Priority.High` or `4`
+  - `Priority.Normal` or `3` (default)
+  - `Priority.Low` or `2`
+  - `Priority.Lowest` or `1`
+- `signal` cancels a queued request with a [Cancelled](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#cancelled) error code. Pass the signal in [fetch options](#fetch-options) as well to cancel the HTTP request after it starts.
+- `maxWaitMs` overrides the default 25-second queue deadline. A request that reaches this deadline before starting fails with an [Expired](https://stimulcross.github.io/donation-alerts/enums/api.RateLimitErrorCode.html#expired) error code.
 
 ##### Example
 
@@ -538,56 +500,27 @@ try {
 
 ### Serialization
 
-Each data instance returned by the library is immutable and exposes its data through getters, ensuring that properties cannot be reassigned. For convenience, every data instance implements a `toJSON()` method, which serializes the instance into a plain JavaScript object representation of the data.
+Models such as `DonationAlertsDonation` expose fields through getters. Their `toJSON()` methods return a plain object suitable for serialization.
 
 This method is automatically invoked when the instance is passed to `JSON.stringify()`. In Node.js, it is also used when the instance is logged via `console.log()`, utilizing the `util.inspect` mechanism.
 
 > [!TIP]
 > If you wish to explore the structure of the data instance, it is always preferable to refer to the [official documentation](https://stimulcross.github.io/donation-alerts) rather than relying on logging. A data instance may include additional utility methods that are not serialized by `toJSON()`. The documentation also provides detailed descriptions of all available properties and methods.
 
-Also, each data instance retains the original response retrieved from the Donation Alerts API. This raw response is hidden and immutable but can be accessed via the [`getRawData`](https://stimulcross.github.io/donation-alerts/functions/common.getRawData.html) function provided by the [`@donation-alerts/common`](https://stimulcross.github.io/donation-alerts/modules/common.html) package:
+Use [`getRawData`](https://stimulcross.github.io/donation-alerts/functions/api.getRawData.html) from `@donation-alerts/api` to get a deep copy of a model's original API payload.
 
 ```ts
-import { getRawData } from '@donation-alerts/common';
+import { getRawData } from '@donation-alerts/api';
 
 const donations = await apiClient.donations.getDonations(123456789);
-const donationRawData = getRawData(donations.data[0]);
+const [donation] = donations.data;
 
-console.log(donationRawData);
-```
-
-At the time of writing, the output resembles the following structure:
-
-```ts
-interface DonationRawData {
-	id: number;
-	name: 'Donations';
-	username: string;
-	message: string;
-	message_type: string;
-	payin_system: { title: string } | null;
-	amount: number;
-	currency: string;
-	is_shown: 0 | 1;
-	amount_in_user_currency: number;
-	recipient_name: string;
-	recipient: {
-		user_id: number;
-		code: string;
-		name: string;
-		avatar: string;
-	};
-	created_at: string;
-	created_at_ts: number;
-	shown_at: string | null;
-	shown_at_ts: number | null;
+if (donation) {
+	console.log(getRawData(donation));
 }
 ```
 
-As you may notice, the raw response includes some fields that are neither directly exposed by the library nor mentioned in Donation Alerts' official [documentation](https://www.donationalerts.com/apidoc).
-
-> [!WARNING]
-> For best practices, avoid depending on undocumented fields, as their structure or availability may change over time.
+The payload can include fields that Donation Alerts may change outside its documented API.
 
 ---
 
