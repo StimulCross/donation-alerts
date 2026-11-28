@@ -277,6 +277,34 @@ describe('UserEventsClient', () => {
 		expect(client.clientId).toBe(restored.clientId)
 	})
 
+	it('should cancel private channel authorization for a lost socket and authorize again after reconnecting', async () => {
+		const receivedSignals: AbortSignal[] = []
+		const oldAuthorization = Promise.withResolvers<Response>()
+		const authorize = vi.fn(({ channels }: ChannelAuthorization, signal: AbortSignal): Response | Promise<Response> => {
+			receivedSignals.push(signal)
+
+			return receivedSignals.length === 1 ? oldAuthorization.promise : getChannelTokenResponse(channels)
+		})
+		stubFetch(authorize)
+
+		const pending = client.subscribe('donation', vi.fn())
+		await vi.advanceTimersByTimeAsync(0)
+		expect(receivedSignals).toHaveLength(1)
+		const [original] = TestSocket.connections
+
+		original.disconnectFromServer('transport interrupted', true)
+		await vi.advanceTimersByTimeAsync(0)
+		expect(receivedSignals[0].aborted).toBe(true)
+
+		await vi.advanceTimersByTimeAsync(1000)
+		await expect(pending).resolves.toMatchObject({ isSubscribed: true })
+		const [, restored] = TestSocket.connections
+		expect(authorize.mock.calls.map(([data]) => data.client)).toEqual([original.clientId, restored.clientId])
+		expect(receivedSignals[1].aborted).toBe(false)
+
+		oldAuthorization.resolve(getChannelTokenResponse())
+	})
+
 	it('should restore a retained channel and confirm a new listener after disconnect', async () => {
 		const authorization = Promise.withResolvers<Response>()
 		const original = vi.fn()

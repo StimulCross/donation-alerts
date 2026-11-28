@@ -1,17 +1,23 @@
 import type { ApiClient } from '@donation-alerts/api'
 import type { CentrifugoChannel, Listener, UserIdResolvable } from '@donation-alerts/common'
 import type { Logger } from '@stimulcross/logger'
-import type { JoinLeaveContext, PublicationContext, SubscribeErrorContext, SubscribePrivateContext, SubscribePrivateResponse, Subscription } from 'centrifuge'
+import type {
+	JoinLeaveContext,
+	PublicationContext,
+	SubscribeErrorContext,
+	SubscribePrivateContext,
+	SubscribePrivateResponse,
+	Subscription,
+} from 'centrifuge'
 import type { EventSubscription } from './event-subscription.js'
 import type { DonationAlertsDonationEventData } from './events/donations/donation-alerts-donation-event.js'
 import type { DonationAlertsGoalUpdateEventData } from './events/goals/donation-alerts-goal-update-event.js'
 import type { DonationAlertsPollUpdateEventData } from './events/polls/donation-alerts-poll-update-event.js'
 import type { UserChannelEvents, UserEventsClientEvents } from './types/client-events.js'
+import { Priority } from '@donation-alerts/api'
 import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common'
 import Centrifuge from 'centrifuge'
-import { ClientDisposedError } from './errors/client-disposed.error.js'
-import { ConnectionError } from './errors/connection.error.js'
-import { SubscriptionError } from './errors/subscription.error.js'
+import { ClientDisposedError, ConnectionError, SubscriptionError } from './errors/index.js'
 import { DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js'
 import { DonationAlertsGoalUpdateEvent } from './events/goals/donation-alerts-goal-update-event.js'
 import { DonationAlertsPollUpdateEvent } from './events/polls/donation-alerts-poll-update-event.js'
@@ -109,6 +115,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 	private _clientId: string | null = null
 	private _socket?: WebSocket
 	private _connectionLifetime = new AbortController()
+	private _channelAuthorizationLifetime = new AbortController()
 	private _pendingConnection?: Promise<void>
 	private _isDisposed = false
 
@@ -143,6 +150,8 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 
 		this._centrifuge.on('disconnect', (ctx: DisconnectContext) => {
 			this._clientId = null
+			this._channelAuthorizationLifetime.abort()
+			this._channelAuthorizationLifetime = new AbortController()
 
 			for (const channel of this._channels.values())
 				channel.isSubscribed = false
@@ -306,7 +315,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 		{ data: { client, channels } }: SubscribePrivateContext,
 		callback: (response: SubscribePrivateResponse) => void,
 	): Promise<void> {
-		const { signal } = this._connectionLifetime
+		const signal = AbortSignal.any([this._connectionLifetime.signal, this._channelAuthorizationLifetime.signal])
 		const subscriptions = channels.map(channel => this._centrifuge.getSub(channel))
 		let response: SubscribePrivateResponse
 
@@ -318,7 +327,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 				{ transformChannel: false },
 				{
 					fetchOptions: { signal },
-					rateLimiterOptions: { limitBehavior: 'enqueue', priority: 5, signal },
+					rateLimiterOptions: { limitBehavior: 'enqueue', priority: Priority.Highest, signal },
 				},
 			)
 
@@ -429,7 +438,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 				cancelled,
 				this._apiClient.users.getSocketConnectionToken(this._userId, {
 					fetchOptions: { signal },
-					rateLimiterOptions: { limitBehavior: 'enqueue', priority: 5, signal },
+					rateLimiterOptions: { limitBehavior: 'enqueue', priority: Priority.Highest, signal },
 				}),
 			])
 			signal.throwIfAborted()
