@@ -6,7 +6,14 @@ import { EventsClientError } from './events-client.error.js'
 export class UserAlreadyRegisteredError extends EventsClientError {
 	public override readonly name: string = 'UserAlreadyRegisteredError'
 
-	constructor(public readonly userId: number) {
+	/**
+	 * ID that was already registered when registration was attempted.
+	 */
+	public readonly userId: number
+
+	/** @internal */
+	constructor(userId: number) {
 		super(`User "${userId}" is already registered`)
+		this.userId = userId
 	}
 }

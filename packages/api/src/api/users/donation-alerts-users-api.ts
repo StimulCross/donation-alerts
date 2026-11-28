@@ -2,7 +2,7 @@ import type { UserIdResolvable } from '@donation-alerts/common'
 import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
 import type { DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js'
 import type { DonationAlertsUserData } from './donation-alerts-user.js'
-import { ReadDocumentation } from '@donation-alerts/common'
+import { ReadDocumentation } from '@donation-alerts/common/internal'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsUser } from './donation-alerts-user.js'
 
@@ -27,9 +27,9 @@ export class DonationAlertsUsersApi extends BaseApi {
 	 *
 	 * @returns A {@link DonationAlertsUser} instance containing the user's profile information.
 	 *
-	 * @throws {@link HttpError} if the response status code falls outside the 200–299 range.
-	 * @throws {@link UnregisteredUserError} if the specified user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the provided access token is missing the required `oauth-user-show` scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code falls outside the 200–299 range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the specified user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the provided access token is missing the required `oauth-user-show` scope.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
@@ -71,9 +71,9 @@ export class DonationAlertsUsersApi extends BaseApi {
 	 *
 	 * @returns A string containing the user's socket connection token.
 	 *
-	 * @throws {@link HttpError} if the response status code falls outside the 200–299 range.
-	 * @throws {@link UnregisteredUserError} if the specified user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the provided access token is missing the required `oauth-user-show` scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code falls outside the 200–299 range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the specified user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the provided access token is missing the required `oauth-user-show` scope.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example

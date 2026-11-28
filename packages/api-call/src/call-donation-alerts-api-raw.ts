@@ -1,5 +1,5 @@
 import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from './interfaces/donation-alerts-api-call-options.js'
-import { qsStringify } from '@donation-alerts/common'
+import { qsStringify } from '@donation-alerts/common/internal'
 import { getDonationAlertsRequestUrl } from './utils/get-donation-alerts-api-url.js'
 
 /**

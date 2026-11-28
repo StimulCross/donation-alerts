@@ -1,11 +1,10 @@
 import type { DonationAlertsOutputCurrency } from '@donation-alerts/common'
 import {
 	DataObject,
-
 	mapNullable,
 	rawDataSymbol,
 	ReadDocumentation,
-} from '@donation-alerts/common'
+} from '@donation-alerts/common/internal'
 
 /**
  * Type of the alert. Always `Donations` in this case.
@@ -38,15 +37,34 @@ export interface DonationAlertsDonationEventData {
  * Represents a Donation Alerts donation event as a plain JavaScript object.
  */
 export interface DonationAlertsDonationEventJson {
+	/** {@inheritDoc DonationAlertsDonationEvent.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsDonationEvent.name} */
 	name: DonationEventNameType
+
+	/** {@inheritDoc DonationAlertsDonationEvent.username} */
 	username: string
+
+	/** {@inheritDoc DonationAlertsDonationEvent.messageType} */
 	messageType: DonationEventMessageType
+
+	/** {@inheritDoc DonationAlertsDonationEvent.message} */
 	message: string
+
+	/** {@inheritDoc DonationAlertsDonationEvent.amount} */
 	amount: number
+
+	/** {@inheritDoc DonationAlertsDonationEvent.currency} */
 	currency: DonationAlertsOutputCurrency
+
+	/** {@inheritDoc DonationAlertsDonationEvent.isShown} */
 	isShown: boolean
+
+	/** {@inheritDoc DonationAlertsDonationEvent.creationDate} */
 	creationDate: Date
+
+	/** {@inheritDoc DonationAlertsDonationEvent.showDate} */
 	showDate: Date | null
 }
 

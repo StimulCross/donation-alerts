@@ -18,7 +18,7 @@ export interface DonationAlertsApiCallOptions {
 	 *
 	 * @remarks
 	 * - If `type` is set to `api` or `auth`, this property should specify only the endpoint portion
-	 *   (e.g., `alerts/donations` for `api` or `oauth/token` for `auth`), excluding the base URL.
+	 *   (e.g., `alerts/donations` for `api` or `token` for `auth`), excluding the base URL.
 	 * - If `type` is set to `custom`, a full and valid URL must be provided (e.g. `https://example.com/my-endpoint`).
 	 *
 	 * @example
@@ -34,7 +34,7 @@ export interface DonationAlertsApiCallOptions {
 	 * Calling `auth` endpoints:
 	 * ```ts
 	 * const options: DonationAlertsApiCallOptions = {
-	 *   url: "oauth/token",
+	 *   url: "token",
 	 *   type: "auth",
 	 *   method: "POST"
 	 * };
@@ -62,7 +62,7 @@ export interface DonationAlertsApiCallOptions {
 	method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 	/**
-	 * The query parameters to include with the API call.
+	 * The query parameters to append to the request URL.
 	 *
 	 * @remarks
 	 * This should be supplied as a key-value object, where values can be strings, numbers, arrays,
@@ -97,7 +97,9 @@ export interface DonationAlertsApiCallOptions {
 	scope?: string
 
 	/**
-	 * Indicates whether OAuth credentials should be generated and appended to the request.
+	 * Whether `ApiClient.callApi` should retrieve a bearer token from its auth provider.
+	 *
+	 * The low-level call functions use the token passed directly to them.
 	 *
 	 * @defaultValue `true`
 	 */

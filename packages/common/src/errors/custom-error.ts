@@ -1,15 +1,16 @@
 /** @internal */
-export class CustomError extends Error {
-	constructor(message: string) {
-		super(message)
+export abstract class CustomError extends Error {
+	/**
+	 * The name of the error.
+	 */
+	public abstract readonly name: string
+
+	constructor(message: string, options?: ErrorOptions) {
+		super(message, options)
 
 		// restore prototype chain
 		Reflect.setPrototypeOf(this, new.target.prototype)
 		// eslint-disable-next-line ts/no-unnecessary-condition
-		Error.captureStackTrace?.(this, new.target.constructor)
-	}
-
-	public get name(): string {
-		return this.constructor.name
+		Error.captureStackTrace?.(this, new.target)
 	}
 }

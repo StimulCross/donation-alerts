@@ -1,4 +1,4 @@
-import type { DefineEvents } from '@donation-alerts/common'
+import type { DefineEvents } from '@donation-alerts/common/internal'
 import type { DonationAlertsDonationEvent } from '../events/donations/donation-alerts-donation-event.js'
 import type { DonationAlertsGoalUpdateEvent } from '../events/goals/donation-alerts-goal-update-event.js'
 import type { DonationAlertsPollUpdateEvent } from '../events/polls/donation-alerts-poll-update-event.js'

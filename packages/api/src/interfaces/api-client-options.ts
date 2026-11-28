@@ -12,7 +12,7 @@ export interface ApiClientOptions {
 	 *
 	 * @remarks
 	 * The client uses this provider to authorize requests to the Donation Alerts API.
-	 * For more details, refer to the {@link AuthProvider} documentation.
+	 * For more details, refer to the {@link auth!AuthProvider | AuthProvider} documentation.
 	 */
 	authProvider: AuthProvider
 
@@ -32,7 +32,9 @@ export interface ApiClientOptions {
 	 * Donation Alerts API allows up to 60 requests per minute per application, which translates to 1 request
 	 * per second.
 	 *
-	 * By default, a token bucket rate limiter implementation is used strictly enforcing 1 request per second.
+	 * The default token bucket admits up to 0.95 starts per second with a capacity of one token.
+	 * It queues up to 20 waiting calls for up to 25 seconds and schedules them with weighted priorities.
+	 * It covers calls of type `api`. Share a limiter across instances that use the same application quota.
 	 *
 	 * If you need to customize the rate limiter, you can provide your own implementation or use any implementation
 	 * that implements the {@link RateLimiter} interface (or at least is adapted to it).

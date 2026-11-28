@@ -1,4 +1,4 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsMerchandiseMerchantData {
@@ -10,7 +10,10 @@ export interface DonationAlertsMerchandiseMerchantData {
  * Represents merchant information as a plain JavaScriptObject.
  */
 export interface DonationAlertsMerchandiseMerchantJson {
+	/** {@inheritDoc DonationAlertsMerchandiseMerchant.identifier} */
 	identifier: string
+
+	/** {@inheritDoc DonationAlertsMerchandiseMerchant.name} */
 	name: string
 }
 

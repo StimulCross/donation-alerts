@@ -78,7 +78,7 @@ export function isAccessTokenExpired(token: AccessToken): boolean {
  *
  * @returns A promise resolving to an {@link AccessToken} object.
  *
- * @throws {@link HttpError} If an error occurs during the request, such as invalid credentials.
+ * @throws {@link api-call!HttpError | HttpError} If an error occurs during the request, such as invalid credentials.
  * @throws {@link InvalidTokenError} If the token response omits the refresh token.
  *
  * @example
@@ -135,7 +135,7 @@ export async function getAccessToken(
  *
  * @returns A promise resolving to a new {@link AccessToken} object.
  *
- * @throws {@link HttpError} If an error occurs during the request, such as an invalid refresh token.
+ * @throws {@link api-call!HttpError | HttpError} If an error occurs during the request, such as an invalid refresh token.
  *
  * @example
  * ```ts

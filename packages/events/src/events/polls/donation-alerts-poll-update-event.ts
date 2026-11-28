@@ -1,5 +1,5 @@
 import type { DonationAlertsPollOptionData, DonationAlertsPollOptionJson } from './donation-alerts-poll-option.js'
-import { DataObject, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 import {
 	DonationAlertsPollOption,
 
@@ -26,11 +26,24 @@ export interface DonationAlertsPollUpdateEventData {
  * Represents an updated poll object from Donation Alerts as a plain JavaScript object.
  */
 export interface DonationAlertsPollUpdateEventJson {
+	/** {@inheritDoc DonationAlertsPollUpdateEvent.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsPollUpdateEvent.isActive} */
 	isActive: boolean
+
+	/** {@inheritDoc DonationAlertsPollUpdateEvent.title} */
 	title: string
+
+	/** {@inheritDoc DonationAlertsPollUpdateEvent.allowUserOptions} */
 	allowUserOptions: boolean
+
+	/** {@inheritDoc DonationAlertsPollUpdateEvent.type} */
 	type: DonationAlertsPollType
+
+	/**
+	 * Poll options as plain JavaScript objects.
+	 */
 	options: DonationAlertsPollOptionJson[]
 }
 

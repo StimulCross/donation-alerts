@@ -1,7 +1,7 @@
 import type { CentrifugoChannel, DonationAlertsApiScope, UserIdResolvable } from '@donation-alerts/common'
 import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
 import type { DonationAlertsCentrifugoChannelsResponseData } from './donation-alerts-centrifugo-channel.js'
-import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { extractUserId, ReadDocumentation } from '@donation-alerts/common/internal'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsCentrifugoChannel } from './donation-alerts-centrifugo-channel.js'
 
@@ -47,8 +47,8 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 	 *
 	 * @returns A promise resolving with a list of {@link DonationAlertsCentrifugoChannel}.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
@@ -95,8 +95,8 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 	 *
 	 * @returns A promise resolving with the {@link DonationAlertsCentrifugoChannel} object.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
@@ -144,8 +144,8 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 	 *
 	 * @returns A promise resolving with the successfully subscribed channel object.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
@@ -193,8 +193,8 @@ export class DonationAlertsCentrifugoApi extends BaseApi {
 	 *
 	 * @returns A promise resolving with the successfully subscribed channel object.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example

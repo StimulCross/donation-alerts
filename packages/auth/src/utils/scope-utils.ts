@@ -1,5 +1,5 @@
 import type { UserIdResolvable } from '@donation-alerts/common'
-import { extractUserId } from '@donation-alerts/common'
+import { extractUserId } from '@donation-alerts/common/internal'
 import { MissingScopeError } from '../errors/missing-scope.error.js'
 
 /**

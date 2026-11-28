@@ -1,4 +1,4 @@
-import { CustomError } from '@donation-alerts/common'
+import { CustomError } from '@donation-alerts/common/internal'
 
 /**
  * An error indicating the token is invalid.
@@ -6,20 +6,18 @@ import { CustomError } from '@donation-alerts/common'
  * This may relate to access tokens, refresh tokens, or other token-related data.
  */
 export class InvalidTokenError extends CustomError {
-	/** @internal */
-	constructor(
-		private readonly _userId: number | null,
-		message: string,
-	) {
-		super(message)
-	}
+	public override readonly name = 'InvalidTokenError'
 
 	/**
 	 * The ID of the user associated with the token.
 	 *
-	 * Returns `null` if the user is unknown.
+	 * Is `null` if the user is unknown.
 	 */
-	public get userId(): number | null {
-		return this._userId
+	public readonly userId: number | null
+
+	/** @internal */
+	constructor(userId: number | null, message: string) {
+		super(message)
+		this.userId = userId
 	}
 }

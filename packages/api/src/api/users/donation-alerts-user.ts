@@ -1,4 +1,4 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsUserData {
@@ -14,11 +14,22 @@ export interface DonationAlertsUserData {
  * Represents user profile information as a plain JavaScript object.
  */
 export interface DonationAlertsUserJson {
+	/** {@inheritDoc DonationAlertsUser.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsUser.code} */
 	code: string
+
+	/** {@inheritDoc DonationAlertsUser.name} */
 	name: string
+
+	/** {@inheritDoc DonationAlertsUser.avatar} */
 	avatar: string
+
+	/** {@inheritDoc DonationAlertsUser.email} */
 	email: string
+
+	/** {@inheritDoc DonationAlertsUser.socketConnectionToken} */
 	socketConnectionToken: string
 }
 

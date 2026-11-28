@@ -1,7 +1,7 @@
 import type { UserIdResolvable } from '@donation-alerts/common'
 import type { AccessToken, AccessTokenWithUserId } from '../interfaces/access-token.js'
 import type { AuthProvider } from '../interfaces/auth-provider.js'
-import { extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { extractUserId, ReadDocumentation } from '@donation-alerts/common/internal'
 import { InvalidTokenError } from '../errors/invalid-token.error.js'
 import { UnregisteredUserError } from '../errors/unregistered-user.error.js'
 import { compareScopes } from '../utils/scope-utils.js'
@@ -10,7 +10,7 @@ import { compareScopes } from '../utils/scope-utils.js'
  * A non-refreshable (static) authentication provider that always returns
  * the initially provided credentials.
  */
-@ReadDocumentation('events')
+@ReadDocumentation('auth')
 export class StaticAuthProvider implements AuthProvider {
 	private readonly _clientId: string
 	private readonly _scopes?: string[]
@@ -27,10 +27,16 @@ export class StaticAuthProvider implements AuthProvider {
 		this._scopes = scopes
 	}
 
+	/**
+	 * The application's Donation Alerts client ID.
+	 */
 	public get clientId(): string {
 		return this._clientId
 	}
 
+	/**
+	 * Always `null`. This provider only stores access tokens.
+	 */
 	public get clientSecret(): null {
 		return null
 	}
@@ -51,8 +57,7 @@ export class StaticAuthProvider implements AuthProvider {
 	 * @param user The ID of the user.
 	 * @param accessToken The access token.
 	 * @param scopes An optional list of scopes associated with the access token.
-	 * These scopes will be compared against the scopes specified in the constructor.
-	 * the scopes specified in the constructor (if any).
+	 * These scopes will be compared against any scopes specified in the constructor.
 	 *
 	 * @throws {@link InvalidTokenError} if the access token is empty or undefined.
 	 * @throws {@link MissingScopeError} if the token scopes miss required scopes.
@@ -88,6 +93,11 @@ export class StaticAuthProvider implements AuthProvider {
 		this._registry.delete(extractUserId(user))
 	}
 
+	/**
+	 * Returns the stored scopes for a registered user, or an empty array if none were recorded.
+	 *
+	 * @throws {@link UnregisteredUserError} If the user is missing from the registry.
+	 */
 	public async getScopesForUser(user: UserIdResolvable): Promise<string[]> {
 		const userId = extractUserId(user)
 
@@ -101,13 +111,19 @@ export class StaticAuthProvider implements AuthProvider {
 		return this._registry.get(userId)!.scopes ?? []
 	}
 
+	/**
+	 * Returns the registered access token and checks required scopes when the stored scopes are known.
+	 *
+	 * @throws {@link UnregisteredUserError} If the user is missing from the registry.
+	 * @throws {@link MissingScopeError} If the registered token lacks a required scope.
+	 */
 	public async getAccessTokenForUser(user: UserIdResolvable, scopes?: string[]): Promise<AccessTokenWithUserId> {
 		const userId = extractUserId(user)
 
 		if (!this._registry.has(userId)) {
 			throw new UnregisteredUserError(
 				userId,
-				`User "${userId}" could was not found in the authentication provider. Please add the user first by using the "addUser" method.`,
+				`User "${userId}" was not found in the authentication provider. Please add the user first by using the "addUser" method.`,
 			)
 		}
 

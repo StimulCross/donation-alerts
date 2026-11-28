@@ -1,6 +1,6 @@
 import { inspect } from 'node:util'
 import { describe, expect, it } from 'vitest'
-import { DataObject, ReadDocumentation } from '../src/index.js'
+import { DataObject, ReadDocumentation } from '../src/internal.js'
 
 describe('ReadDocumentation', () => {
 	it('should define custom inspect symbol on class prototype', () => {

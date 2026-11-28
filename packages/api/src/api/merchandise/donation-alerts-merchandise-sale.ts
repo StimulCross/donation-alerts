@@ -1,5 +1,5 @@
 import type { DonationAlertsOutputCurrency } from '@donation-alerts/common'
-import { DataObject, mapNullable, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, mapNullable, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /**
  * The type of the generated alert.
@@ -25,16 +25,37 @@ export interface DonationAlertsMerchandiseSaleData {
  * Represents Donation Alerts merchandise sale alert as a plain JavaScript object.
  */
 export interface DonationAlertsMerchandiseSaleJson {
+	/** {@inheritDoc DonationAlertsMerchandiseSale.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.name} */
 	name: DonationAlertsMerchandiseSaleAlertType
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.externalId} */
 	externalId: string
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.username} */
 	username: string | null
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.message} */
 	message: string | null
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.amount} */
 	amount: number
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.currency} */
 	currency: DonationAlertsOutputCurrency
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.boughtAmount} */
 	boughtAmount: number
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.creationDate} */
 	creationDate: Date
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.isShown} */
 	isShown: boolean
+
+	/** {@inheritDoc DonationAlertsMerchandiseSale.showDate} */
 	showDate: Date | null
 }
 

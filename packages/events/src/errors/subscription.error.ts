@@ -16,12 +16,8 @@ export class SubscriptionError extends EventsClientError {
 	 */
 	public readonly channel: string
 
-	constructor(
-		userId: number,
-		channel: string,
-		message: string,
-		options?: ErrorOptions,
-	) {
+	/** @internal */
+	constructor(userId: number, channel: string, message: string, options?: ErrorOptions) {
 		super(`[USER:${userId}] Subscription to "${channel}" failed: ${message}`, options)
 
 		this.userId = userId

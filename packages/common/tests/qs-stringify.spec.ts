@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { qsStringify } from '../src/index.js'
+import { qsStringify } from '../src/utils/qs-stringify.js'
 
 describe('qsStringify', () => {
 	it('should return empty string when object is undefined', () => {

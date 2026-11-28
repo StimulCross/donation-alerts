@@ -1,4 +1,4 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsMerchandiseUserData {

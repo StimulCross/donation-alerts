@@ -1,8 +1,8 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsCentrifugoChannelsResponseData {
-	channels: DonationAlertsCentrifugoChannel[]
+	channels: DonationAlertsCentrifugoChannelData[]
 }
 
 /** @internal */
@@ -15,7 +15,10 @@ export interface DonationAlertsCentrifugoChannelData {
  * Represents a Donation Alerts Centrifugo private channel as a plain JavaScript object.
  */
 export interface DonationAlertsCentrifugoChannelJson {
+	/** {@inheritDoc DonationAlertsCentrifugoChannel.channel} */
 	channel: string
+
+	/** {@inheritDoc DonationAlertsCentrifugoChannel.token} */
 	token: string
 }
 

@@ -10,7 +10,7 @@ import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse }
  * It ensures responses with non-success status codes (e.g., 400, 500) are properly handled and raises
  * an {@link HttpError}, allowing you to manage errors gracefully in your application.
  *
- * The response is transformed into the expected data type (`T`) if the call succeeds.
+ * Successful responses are parsed as JSON. Include `undefined` in `T` if the endpoint can return an empty body.
  *
  * @param options The configuration of the API call, such as URL, method, query parameters, and body.
  * @param accessToken The OAuth access token to authorize the request. If not provided, the request may fail
@@ -26,12 +26,12 @@ import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse }
  * @example
  * ```ts
  * try {
- *     const data = await callDonationAlertsApi<{ id: number; name: string }>(
+ *     const result = await callDonationAlertsApi<{ data: { id: number; name: string } }>(
  *         { url: 'user/oauth', type: 'api' },
  *         'your-access-token'
  *     );
  *
- *     console.log(data);
+ *     console.log(result.data);
  * } catch (e) {
  *     console.error('Failed to fetch user:', e);
  * }

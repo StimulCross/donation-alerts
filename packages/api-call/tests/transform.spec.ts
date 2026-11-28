@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { handleDonationAlertsApiResponseError, HttpError, transformDonationAlertsResponse } from '../src/index.js'
+import { HttpError } from '../src/index.js'
+import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse } from '../src/utils/transform-response.js'
 
 class MockResponse {
 	public headers = {

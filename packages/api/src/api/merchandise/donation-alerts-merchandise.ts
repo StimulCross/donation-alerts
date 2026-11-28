@@ -1,12 +1,15 @@
 import type { DonationAlertsLocaleCode, DonationAlertsOutputCurrency } from '@donation-alerts/common'
 import type { DonationAlertsMerchandiseMerchantData, DonationAlertsMerchandiseMerchantJson } from './donation-alerts-merchandise-merchant.js'
-import { DataObject, mapNullable, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, mapNullable, Memoize, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 import { DonationAlertsMerchandiseMerchant } from './donation-alerts-merchandise-merchant.js'
 
 /**
  * Object carrying merchandise's titles in different locales.
  */
 export interface DonationAlertsMerchandiseTitleData extends Partial<Record<DonationAlertsLocaleCode, string>> {
+	/**
+	 * English (United States) title returned by Donation Alerts.
+	 */
 	en_US: string
 }
 
@@ -30,17 +33,40 @@ export interface DonationAlertsMerchandiseData {
  * Represents Donation Alerts merchandise as a plain JavaScript object.
  */
 export interface DonationAlertsMerchandiseJson {
+	/** {@inheritDoc DonationAlertsMerchandise.id} */
 	id: number
+
+	/** Merchant details as a plain JavaScript object. */
 	merchant: DonationAlertsMerchandiseMerchantJson
+
+	/** {@inheritDoc DonationAlertsMerchandise.identifier} */
 	identifier: string
+
+	/** {@inheritDoc DonationAlertsMerchandise.title} */
 	title: DonationAlertsMerchandiseTitleData
+
+	/** {@inheritDoc DonationAlertsMerchandise.isActive} */
 	isActive: boolean
+
+	/** {@inheritDoc DonationAlertsMerchandise.isPercentage} */
 	isPercentage: boolean
+
+	/** {@inheritDoc DonationAlertsMerchandise.currency} */
 	currency: DonationAlertsOutputCurrency
+
+	/** {@inheritDoc DonationAlertsMerchandise.priceUser} */
 	priceUser: number
+
+	/** {@inheritDoc DonationAlertsMerchandise.priceService} */
 	priceService: number
+
+	/** {@inheritDoc DonationAlertsMerchandise.url} */
 	url: string | null
+
+	/** {@inheritDoc DonationAlertsMerchandise.imageUrl} */
 	imageUrl: string | null
+
+	/** {@inheritDoc DonationAlertsMerchandise.endDate} */
 	endDate: Date | null
 }
 

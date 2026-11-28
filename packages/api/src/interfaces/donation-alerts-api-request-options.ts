@@ -1,6 +1,9 @@
 import type { DonationAlertsCallFetchOptions } from '@donation-alerts/api-call'
 import type { RateLimiterRunOptions } from '@stimulcross/rate-limiter'
 
+/**
+ * Per-request fetch and rate limiter options for {@link ApiClient}.
+ */
 export interface DonationAlertsApiRequestOptions {
 	/**
 	 * Custom options to pass to the fetch method used for this request.
@@ -11,10 +14,9 @@ export interface DonationAlertsApiRequestOptions {
 	fetchOptions?: DonationAlertsCallFetchOptions
 
 	/**
-	 * The rate limiter options to use for this request.
+	 * Options for the limiter that schedules the request before it starts.
 	 *
-	 * Depending on the implementation, some options may not work.
-	 * The default rate limiter supports all options.
+	 * Applies to calls of type `api`. Support for individual options depends on the configured limiter.
 	 */
 	rateLimiterOptions?: RateLimiterRunOptions
 }

@@ -1,4 +1,4 @@
-import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsPollOptionData {
@@ -13,10 +13,19 @@ export interface DonationAlertsPollOptionData {
  * Represents an option in a Donation Alerts poll event as a plain JavaScript object.
  */
 export interface DonationAlertsPollOptionJson {
+	/** {@inheritDoc DonationAlertsPollOption.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsPollOption.title} */
 	title: string
+
+	/** {@inheritDoc DonationAlertsPollOption.amountValue} */
 	amountValue: number
+
+	/** {@inheritDoc DonationAlertsPollOption.amountPercent} */
 	amountPercent: number
+
+	/** {@inheritDoc DonationAlertsPollOption.isWinner} */
 	isWinner: boolean
 }
 

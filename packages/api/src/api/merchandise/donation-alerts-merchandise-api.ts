@@ -4,7 +4,7 @@ import type { DonationAlertsResponseSingleData } from '../../interfaces/donation
 import type { DonationAlertsMerchandiseSaleData } from './donation-alerts-merchandise-sale.js'
 import type { DonationAlertsMerchandiseUserData } from './donation-alerts-merchandise-user.js'
 import type { DonationAlertsMerchandiseData } from './donation-alerts-merchandise.js'
-import { extractUserId, mapOptional, ReadDocumentation } from '@donation-alerts/common'
+import { extractUserId, mapOptional, ReadDocumentation } from '@donation-alerts/common/internal'
 import { createSha256SignatureFromParams } from '../../utils/create-sha256-signature-from-params.js'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsMerchandiseSale } from './donation-alerts-merchandise-sale.js'
@@ -159,7 +159,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 * Retrieves the user data associated with a promocode.
 	 *
 	 * @param user The ID of the user to use the access token of.
-	 *             This user must be registered in the {@link AuthProvider}
+	 *             This user must be registered in the {@link auth!AuthProvider | AuthProvider}
 	 * @param promocode The promocode to look up.
 	 * @param requestOptions Additional request options, such as fetch options and rate limiting,
 	 * that can be used to control the request rate.
@@ -167,8 +167,8 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 * @returns An instance of {@link DonationAlertsMerchandiseUser} associated with the promocode,
 	 *          or `null` if the response is empty.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 */
 	public async getUserDataFromPromocode(
@@ -208,8 +208,8 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 *
 	 * @returns An instance of {@link DonationAlertsMerchandise} representing the created item.
 	 *
-	 * @throws {@link HttpError} If the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} If the user provided is not registered in the auth provider.
+	 * @throws {@link api-call!HttpError | HttpError} If the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the user provided is not registered in the auth provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 */
 	public async createMerchandise(
@@ -259,8 +259,8 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 *
 	 * @returns An updated instance of `DonationAlertsMerchandise`.
 	 *
-	 * @throws {@link HttpError} if the response status code is not in the 200-299 range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not in the 200-299 range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 */
 	public async updateMerchandise(
@@ -315,8 +315,8 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 *
 	 * @returns An instance of {@link DonationAlertsMerchandise} representing the created or updated merchandise item.
 	 *
-	 * @throws {@link HttpError} if the response status code falls outside the 200–299 range.
-	 * @throws {@link UnregisteredUserError} if the specified user is not registered with the authentication provider.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code falls outside the 200–299 range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the specified user is not registered with the authentication provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 */
 	public async createOrUpdateMerchandise(
@@ -363,8 +363,8 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	 *
 	 * @returns An instance of {@link DonationAlertsMerchandiseSale} representing the sale alert.
 	 *
-	 * @throws {@link HttpError} if the response status code is not in the 200-299 range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not in the 200-299 range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 */
 	public async sendSaleAlert(

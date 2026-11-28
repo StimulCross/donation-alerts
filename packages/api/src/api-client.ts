@@ -5,13 +5,9 @@ import type { Logger } from '@stimulcross/logger'
 import type { RateLimiter } from '@stimulcross/rate-limiter'
 import type { ApiClientOptions } from './interfaces/api-client-options.js'
 import type { DonationAlertsApiRequestOptions } from './interfaces/donation-alerts-api-request-options.js'
-import {
-	callDonationAlertsApi,
-	callDonationAlertsApiRaw,
-	handleDonationAlertsApiResponseError,
-	transformDonationAlertsResponse,
-} from '@donation-alerts/api-call'
-import { extractUserId, Memoize, ReadDocumentation } from '@donation-alerts/common'
+import { callDonationAlertsApi, callDonationAlertsApiRaw } from '@donation-alerts/api-call'
+import { handleDonationAlertsApiResponseError, transformDonationAlertsResponse } from '@donation-alerts/api-call/internal'
+import { extractUserId, Memoize, ReadDocumentation } from '@donation-alerts/common/internal'
 import { createLogger } from '@stimulcross/logger'
 import { RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter'
 import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'

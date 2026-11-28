@@ -1,4 +1,4 @@
-import { CustomError } from '@donation-alerts/common'
+import { CustomError } from '@donation-alerts/common/internal'
 
 /**
  * Represents an HTTP-related error.
@@ -12,52 +12,27 @@ import { CustomError } from '@donation-alerts/common'
  * in the error message.
  */
 export class HttpError extends CustomError {
-	/** @internal */
-	// eslint-disable-next-line max-params
-	constructor(
-		private readonly _status: number,
-		private readonly _statusText: string,
-		private readonly _url: string,
-		private readonly _method: string,
-		private readonly _body: string,
-		isJson: boolean,
-	) {
-		super(
-			`Encountered HTTP status code ${_status}: ${_statusText}\n\nURL: ${_url}\nMethod: ${_method}\nBody:\n${
-				!isJson && _body.length > 150
-					? `${_body.slice(0, 147)}...`
-					: _body
-			}`,
-		)
-	}
+	public override readonly name = 'HttpError'
 
 	/**
 	 * The HTTP status code of the error.
 	 */
-	public get status(): number {
-		return this._status
-	}
+	public readonly status: number
 
 	/**
 	 * The HTTP status text associated with the error.
 	 */
-	public get statusText(): string {
-		return this._statusText
-	}
+	public readonly statusText: string
 
 	/**
 	 * The URL of the request that caused the error.
 	 */
-	public get url(): string {
-		return this._url
-	}
+	public readonly url: string
 
 	/**
 	 * The HTTP method used in the request.
 	 */
-	public get method(): string {
-		return this._method
-	}
+	public readonly method: string
 
 	/**
 	 * The response body of the request.
@@ -67,7 +42,30 @@ export class HttpError extends CustomError {
 	 * in the error message for readability. Use this property to access the full
 	 * response body if needed.
 	 */
-	public get body(): string {
-		return this._body
+	public readonly body: string
+
+	/** @internal */
+	// eslint-disable-next-line max-params
+	constructor(
+		status: number,
+		statusText: string,
+		url: string,
+		method: string,
+		body: string,
+		isJson: boolean,
+	) {
+		super(
+			`Encountered HTTP status code ${status}: ${statusText}\n\nURL: ${url}\nMethod: ${method}\nBody:\n${
+				!isJson && body.length > 150
+					? `${body.slice(0, 147)}...`
+					: body
+			}`,
+		)
+
+		this.status = status
+		this.statusText = statusText
+		this.url = url
+		this.method = method
+		this.body = body
 	}
 }

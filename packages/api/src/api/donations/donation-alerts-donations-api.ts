@@ -4,7 +4,7 @@ import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-
 import type { DonationAlertsPaginatedResult } from '../../interfaces/donation-alerts-paginated-result.js'
 import type { DonationAlertsResponseWithMeta } from '../../interfaces/donation-alerts-response-data.js'
 import type { DonationAlertsDonationData } from './donation-alerts-donation.js'
-import { ReadDocumentation } from '@donation-alerts/common'
+import { ReadDocumentation } from '@donation-alerts/common/internal'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsApiPaginator } from '../donation-alerts-api-paginator.js'
 import { DonationAlertsDonation } from './donation-alerts-donation.js'
@@ -34,17 +34,17 @@ export class DonationAlertsDonationsApi extends BaseApi {
 	 * @param requestOptions Additional request options, such as fetch options and rate limiting,
 	 * that can be used to control the request rate.
 	 *
-	 * @returns A promise that resolves to an array of {@link DonationAlertsDonation} objects.
+	 * @returns The donation objects from the requested page and its pagination metadata.
 	 *
-	 * @throws {@link HttpError} if the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
 	 * ```typescript
 	 * const donations = await apiClient.donations.getDonations(userId, { page: 1 });
-	 * donations.forEach(donation => console.log(donation.username, donation.amount, donation.currency));
+	 * donations.data.forEach(donation => console.log(donation.username, donation.amount, donation.currency));
 	 * ```
 	 */
 	public async getDonations(
@@ -109,9 +109,9 @@ export class DonationAlertsDonationsApi extends BaseApi {
 	 *
 	 * @returns A promise that resolves to an array of {@link DonationAlertsDonation} objects.
 	 *
-	 * @throws {@link HttpError} if the API response returns a non-200 status code.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the API response returns a non-200 status code.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example
@@ -142,18 +142,13 @@ export class DonationAlertsDonationsApi extends BaseApi {
 	 *
 	 * @returns A {@link DonationAlertsApiPaginator} instance for donations.
 	 *
-	 * @throws {@link HttpError} if the API response returns a non-200 status code.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
-	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
-	 *
 	 * @example
 	 * Fetch the next page
 	 *
 	 * ```ts
 	 * const paginator = apiClient.donations.createDonationsPaginator(userId);
 	 * const firstPage = await paginator.getNext();
-	 * console.log(firstPage.data); // donations from the first page
+	 * console.log(firstPage); // donations from the first page
 	 * ```
 	 *
 	 * @example

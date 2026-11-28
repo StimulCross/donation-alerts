@@ -1,11 +1,10 @@
 import type { DonationAlertsInputCurrency } from '@donation-alerts/common'
 import {
 	DataObject,
-
 	mapNullable,
 	rawDataSymbol,
 	ReadDocumentation,
-} from '@donation-alerts/common'
+} from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsGoalUpdateEventData {
@@ -24,14 +23,49 @@ export interface DonationAlertsGoalUpdateEventData {
  * Represents a goal update event from Donation Alerts as a plain JavaScript object.
  */
 export interface DonationAlertsGoalUpdateEventJson {
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.id}
+	 */
 	id: number
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.isActive}
+	 */
 	isActive: boolean
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.title}
+	 */
 	title: string
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.currency}
+	 */
 	currency: DonationAlertsInputCurrency
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.startAmount}
+	 */
 	startAmount: number
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.raisedAmount}
+	 */
 	raisedAmount: number
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.goalAmount}
+	 */
 	goalAmount: number
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.startDate}
+	 */
 	startDate: Date
+
+	/**
+	 * {@inheritDoc DonationAlertsGoalUpdateEvent.expiryDate}
+	 */
 	expiryDate: Date | null
 }
 

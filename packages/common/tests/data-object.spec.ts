@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DataObject, getRawData, rawDataSymbol, ReadDocumentation } from '../src/index.js'
+import { getRawData } from '../src/index.js'
+import { DataObject, rawDataSymbol, ReadDocumentation } from '../src/internal.js'
 
 class TestDataObject<T> extends DataObject<T> {
 	public override toJSON(): object {

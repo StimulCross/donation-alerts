@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Memoize } from '../src/index.js'
+import { Memoize } from '../src/decorators/memoize.js'
 
 describe('Memoize', () => {
 	it('should cache getter result per instance', () => {
@@ -66,7 +66,7 @@ describe('Memoize', () => {
 
 	it('should not recompute value after first access even if internal state changes', () => {
 		class TestClass {
-			private counter = 1
+			private counter = 0
 
 			@Memoize()
 			public get value(): number {
@@ -84,8 +84,8 @@ describe('Memoize', () => {
 		instance.increment()
 		const second = instance.value
 
-		expect(first).toBe(1)
-		expect(second).toBe(1)
+		expect(first).toBe(0)
+		expect(second).toBe(0)
 	})
 
 	it('should throw TypeError when applied to non-getter', () => {

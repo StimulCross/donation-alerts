@@ -15,7 +15,7 @@ import type { DonationAlertsGoalUpdateEventData } from './events/goals/donation-
 import type { DonationAlertsPollUpdateEventData } from './events/polls/donation-alerts-poll-update-event.js'
 import type { UserChannelEvents, UserEventsClientEvents } from './types/client-events.js'
 import { Priority } from '@donation-alerts/api'
-import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common'
+import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common/internal'
 import Centrifuge from 'centrifuge'
 import { ClientDisposedError, ConnectionError, SubscriptionError } from './errors/index.js'
 import { DonationAlertsDonationEvent } from './events/donations/donation-alerts-donation-event.js'

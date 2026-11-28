@@ -6,7 +6,14 @@ import { EventsClientError } from './events-client.error.js'
 export class UserNotRegisteredError extends EventsClientError {
 	public override readonly name: string = 'UserNotRegisteredError'
 
-	constructor(public readonly userId: number) {
+	/**
+	 * ID that was missing from the registry.
+	 */
+	public readonly userId: number
+
+	/** @internal */
+	constructor(userId: number) {
 		super(`User "${userId}" is not registered`)
+		this.userId = userId
 	}
 }

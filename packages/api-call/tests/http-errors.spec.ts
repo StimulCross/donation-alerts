@@ -32,4 +32,12 @@ describe('callDonationAlertsApi error responses', () => {
 			body: JSON.stringify({ error: 'denied' }, null, 2),
 		})
 	})
+
+	it('should preserve stack frames for an HTTP error', async () => {
+		vi.stubGlobal('fetch', () => new Response(null, { status: 403 }))
+
+		await expect(callDonationAlertsApi({ url: 'user/oauth' })).rejects.toMatchObject({
+			stack: expect.stringContaining('at handleDonationAlertsApiResponseError'),
+		})
+	})
 })

@@ -6,20 +6,13 @@ const ANSI_RESET = '\u001B[0m'
 
 const BASE_URL = 'https://stimulcross.github.io/donation-alerts'
 
-const PACKAGE_MAP: Record<DocumentationPackage, string> = {
-	'api': 'api',
-	'api-call': 'api_call',
-	'auth': 'auth',
-	'common': 'common',
-	'events': 'events',
-}
+type DocumentationPackage = 'api' | 'api-call' | 'auth' | 'common' | 'events'
 
 /** @internal */
-export type DocumentationPackage = 'api' | 'api-call' | 'auth' | 'common' | 'events'
-
-export function ReadDocumentation(pkg: DocumentationPackage) {
-	// eslint-disable-next-line ts/no-explicit-any
-	return function (cls: abstract new (...args: any[]) => any, context: ClassDecoratorContext): void {
+export function ReadDocumentation(
+	pkg: DocumentationPackage,
+): (cls: abstract new (...args: never[]) => object, context: ClassDecoratorContext) => void {
+	return function (cls: abstract new (...args: never[]) => object, context: ClassDecoratorContext): void {
 		// eslint-disable-next-line ts/no-unnecessary-condition
 		if (context.kind !== 'class')
 			throw new TypeError('ReadDocumentation can only be used on classes')
@@ -34,7 +27,7 @@ export function ReadDocumentation(pkg: DocumentationPackage) {
 							// eslint-disable-next-line ts/no-unsafe-call
 							+ `${inspect(this.toJSON(), options)} `
 							+ `${ANSI_GRAY}- see docs to explore all members: `
-							+ `${BASE_URL}/classes/${PACKAGE_MAP[pkg]}.${cls.name}.html`
+							+ `${BASE_URL}/classes/${pkg}.${cls.name}.html`
 							+ `${ANSI_RESET}`
 						)
 					}
@@ -42,7 +35,7 @@ export function ReadDocumentation(pkg: DocumentationPackage) {
 					return (
 						`${ANSI_CYAN}[${cls.name}]${ANSI_RESET} `
 						+ '- see docs to explore all members: '
-						+ `${BASE_URL}/classes/${PACKAGE_MAP[pkg]}.${cls.name}.html`
+						+ `${BASE_URL}/classes/${pkg}.${cls.name}.html`
 					)
 				},
 				enumerable: false,

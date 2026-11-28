@@ -1,6 +1,6 @@
-import type { UserIdResolvableType, UserNameResolvableType } from '../src/index.js'
+import type { UserIdResolvableType, UserNameResolvableType } from '../src/utils/user-resovlers.js'
 import { describe, expect, it } from 'vitest'
-import { extractUserId,	extractUserName } from '../src/index.js'
+import { extractUserId,	extractUserName } from '../src/utils/user-resovlers.js'
 
 describe('extractUserId', () => {
 	it('should return the number when a number is provided', () => {

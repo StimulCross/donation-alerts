@@ -3,7 +3,7 @@ import type { UserIdResolvable } from '@donation-alerts/common'
 import type { ApiClient } from '../api-client.js'
 import type { DonationAlertsApiRequestOptions } from '../interfaces/donation-alerts-api-request-options.js'
 import type { DonationAlertsResponseWithMeta } from '../interfaces/donation-alerts-response-data.js'
-import { ReadDocumentation } from '@donation-alerts/common'
+import { ReadDocumentation } from '@donation-alerts/common/internal'
 
 /**
  * Donation Alerts API paginator.
@@ -12,7 +12,7 @@ import { ReadDocumentation } from '@donation-alerts/common'
  * A utility class for managing paginated responses from the Donation Alerts API.
  * This paginator supports navigating through paginated data by individual pages or fetching all data at once. It internally keeps track of the current page, total pages, and other metadata to simplify navigation.
  */
-@ReadDocumentation('events')
+@ReadDocumentation('api')
 export class DonationAlertsApiPaginator<D, T> {
 	private _path?: string
 	private _currentPage?: number
@@ -45,14 +45,14 @@ export class DonationAlertsApiPaginator<D, T> {
 	}
 
 	/**
-	 * The index of the first element in the currently fetched page.
+	 * The index of the first element in the currently fetched page, or `null` for an empty page.
 	 */
 	public get from(): number | null {
 		return this._from ?? null
 	}
 
 	/**
-	 * The index of the last element in the currently fetched page.
+	 * The index of the last element in the currently fetched page, or `null` for an empty page.
 	 */
 	public get to(): number | null {
 		return this._to ?? null
@@ -136,9 +136,9 @@ export class DonationAlertsApiPaginator<D, T> {
 	 *
 	 * @returns An array of mapped data objects for the requested page.
 	 *
-	 * @throws {@link HttpError} if the response status code is not within the `200-299` range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token does not include the required scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not within the `200-299` range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token does not include the required scope.
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 *
 	 * @example
@@ -164,9 +164,9 @@ export class DonationAlertsApiPaginator<D, T> {
 	 *
 	 * @returns An array of mapped data objects for the next page, or an empty array if the last page is reached.
 	 *
-	 * @throws {@link HttpError} if the response status code is not within the `200-299` range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token does not include the required scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not within the `200-299` range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token does not include the required scope.
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getNext(): Promise<T[]> {
@@ -198,9 +198,9 @@ export class DonationAlertsApiPaginator<D, T> {
 	 *
 	 * @returns An array of mapped data objects for the previous page.
 	 *
-	 * @throws {@link HttpError} if the response status code is not within the `200-299` range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token does not include the required scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not within the `200-299` range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token does not include the required scope.
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getPrev(): Promise<T[]> {
@@ -226,9 +226,9 @@ export class DonationAlertsApiPaginator<D, T> {
 	 *
 	 * @returns A combined array of all mapped data objects from all pages.
 	 *
-	 * @throws {@link HttpError} if the response status code is not within the `200-299` range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token does not include the required scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not within the `200-299` range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token does not include the required scope.
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 */
 	public async getAll(): Promise<T[]> {
@@ -252,14 +252,14 @@ export class DonationAlertsApiPaginator<D, T> {
 	/**
 	 * Enables asynchronous iteration over all available pages.
 	 *
-	 * @throws {@link HttpError} if the response status code is not within the `200-299` range.
-	 * @throws {@link UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token does not include the required scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the response status code is not within the `200-299` range.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token does not include the required scope.
 	 * @throws {@link RateLimitError} if the rate limit is exceeded.
 	 *
 	 * @example
 	 * ```ts
-	 * const paginator = apiClient.donations.createDonationsPaginator();
+	 * const paginator = apiClient.donations.createDonationsPaginator(userId);
 	 *
 	 * for await (const pageData of paginator) {
 	 *   console.log(pageData);

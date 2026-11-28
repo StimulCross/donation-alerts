@@ -6,7 +6,14 @@ import { EventsClientError } from './events-client.error.js'
 export class ClientDisposedError extends EventsClientError {
 	public override readonly name: string = 'ClientDisposedError'
 
-	constructor(public readonly userId: number) {
+	/**
+	 * ID of the user whose client was disposed.
+	 */
+	public readonly userId: number
+
+	/** @internal */
+	constructor(userId: number) {
 		super(`User events client for user "${userId}" has been disposed`)
+		this.userId = userId
 	}
 }

@@ -2,7 +2,7 @@ import type { UserIdResolvable } from '@donation-alerts/common'
 import type { DonationAlertsApiRequestOptions } from '../../interfaces/donation-alerts-api-request-options.js'
 import type { DonationAlertsResponseSingleData } from '../../interfaces/donation-alerts-response-data.js'
 import type { DonationAlertsCustomAlertData } from './donation-alerts-custom-alert.js'
-import { ReadDocumentation } from '@donation-alerts/common'
+import { ReadDocumentation } from '@donation-alerts/common/internal'
 import { BaseApi } from '../base-api.js'
 import { DonationAlertsCustomAlert } from './donation-alerts-custom-alert.js'
 
@@ -74,9 +74,9 @@ export class DonationAlertsCustomAlertsApi extends BaseApi {
 	 *
 	 * @returns An instance of the newly created {@link DonationAlertsCustomAlert}.
 	 *
-	 * @throws {@link HttpError} if the HTTP status code is outside the range of 200–299.
-	 * @throws {@link UnregisteredUserError} if the specified user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} if the access token lacks the necessary `oauth-custom_alert-store` scope.
+	 * @throws {@link api-call!HttpError | HttpError} if the HTTP status code is outside the range of 200–299.
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the specified user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token lacks the necessary `oauth-custom_alert-store` scope.
 	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
 	 *
 	 * @example

@@ -1,4 +1,4 @@
-import { DataObject, mapNullable, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common'
+import { DataObject, mapNullable, rawDataSymbol, ReadDocumentation } from '@donation-alerts/common/internal'
 
 /** @internal */
 export interface DonationAlertsCustomAlertData {
@@ -17,14 +17,31 @@ export interface DonationAlertsCustomAlertData {
  * Represents a Donation Alerts custom alert as a plain JavaScript object.
  */
 export interface DonationAlertsCustomAlertJson {
+	/** {@inheritDoc DonationAlertsCustomAlert.id} */
 	id: number
+
+	/** {@inheritDoc DonationAlertsCustomAlert.externalId} */
 	externalId: string | null
+
+	/** {@inheritDoc DonationAlertsCustomAlert.header} */
 	header: string | null
+
+	/** {@inheritDoc DonationAlertsCustomAlert.message} */
 	message: string | null
+
+	/** {@inheritDoc DonationAlertsCustomAlert.imageUrl} */
 	imageUrl: string | null
+
+	/** {@inheritDoc DonationAlertsCustomAlert.soundUrl} */
 	soundUrl: string | null
+
+	/** {@inheritDoc DonationAlertsCustomAlert.isShown} */
 	isShown: boolean
+
+	/** {@inheritDoc DonationAlertsCustomAlert.creationDate} */
 	creationDate: Date
+
+	/** {@inheritDoc DonationAlertsCustomAlert.showDate} */
 	showDate: Date | null
 }
 
