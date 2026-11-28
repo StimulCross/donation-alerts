@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { MissingScopeError, RefreshingAuthProvider, StaticAuthProvider } from '@donation-alerts/auth'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiClient, RateLimitError, RateLimitErrorCode } from '../src/index.js'
+import { ApiClient, Priority, RateLimitError, RateLimitErrorCode } from '../src/index.js'
 
 const USER_ID = 123
 
@@ -85,10 +86,32 @@ describe('ApiClient requests', () => {
 		expect(seenAuthorizations).toEqual(['Bearer access', 'Bearer fresh'])
 	})
 
-	it('should expose the rate limiter error and current error code on a 429 response', async () => {
+	it('should share a refreshed token across concurrent requests rejected with HTTP 401', async () => {
+		const paths: string[] = []
+		const mockFetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init)
+			const { pathname } = new URL(request.url)
+			paths.push(pathname)
+
+			if (pathname === '/oauth/token')
+				return Response.json({ access_token: 'rotated', refresh_token: 'rotated-refresh', expires_in: 3600 })
+
+			return request.headers.get('Authorization') === 'Bearer rotated'
+				? Response.json({ data: { id: USER_ID } })
+				: new Response(null, { status: 401 })
+		})
+		vi.stubGlobal('fetch', mockFetch)
+
+		const first = api.callApi(USER_ID, { url: 'user/oauth' })
+		const second = api.callApi(USER_ID, { url: 'user/oauth' })
+		await expect(Promise.all([first, second])).resolves.toEqual([{ data: { id: USER_ID } }, { data: { id: USER_ID } }])
+		expect(paths.filter(path => path === '/oauth/token')).toHaveLength(1)
+	})
+
+	it.each([true, false])('should expose RateLimitError on HTTP 429 with auth set to %s', async auth => {
 		vi.stubGlobal('fetch', () => new Response(null, { status: 429 }))
 
-		const request = api.callApi(USER_ID, { url: 'user/oauth' })
+		const request = api.callApi(USER_ID, { url: 'user/oauth', auth })
 		await expect(request).rejects.toBeInstanceOf(RateLimitError)
 		await expect(request).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
 	})
@@ -133,13 +156,48 @@ describe('ApiClient requests', () => {
 		try {
 			await expect(client.callApi(USER_ID, { url: 'user/oauth' })).resolves.toEqual({ data: { id: USER_ID } })
 
-			await expect(client.callApi(USER_ID, { url: 'user/oauth' }, {
+			await expect(client.callApi(USER_ID, { url: 'user/oauth', auth: false }, {
 				rateLimiterOptions: { limitBehavior: 'reject' },
 			})).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
 
 			expect(fetch).toHaveBeenCalledTimes(1)
 		}
 		finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it('should start a queued high-priority request first with a strict limiter', async () => {
+		vi.useFakeTimers()
+		const rateLimiter = new TokenBucketLimiter({
+			limitOptions: { capacity: 1, refillRate: 1 },
+			queue: { capacity: 5 },
+			limitBehavior: 'enqueue',
+			priorityMode: 'strict',
+		})
+		const client = new ApiClient({ authProvider: api.authProvider, rateLimiter })
+		const starts: string[] = []
+
+		vi.stubGlobal('fetch', (url: string) => {
+			starts.push(new URL(url).pathname)
+
+			return Response.json({})
+		})
+
+		try {
+			await client.callApi(USER_ID, { url: 'first' })
+			const low = client.callApi(USER_ID, { url: 'low', auth: false }, { rateLimiterOptions: { priority: Priority.Low } })
+			const high = client.callApi(USER_ID, { url: 'high', auth: false }, { rateLimiterOptions: { priority: Priority.Highest } })
+
+			await vi.advanceTimersByTimeAsync(1100)
+			expect(starts).toEqual(['/api/v1/first', '/api/v1/high'])
+
+			await vi.advanceTimersByTimeAsync(1100)
+			await Promise.all([low, high])
+			expect(starts).toEqual(['/api/v1/first', '/api/v1/high', '/api/v1/low'])
+		}
+		finally {
+			await rateLimiter.destroy()
 			vi.useRealTimers()
 		}
 	})

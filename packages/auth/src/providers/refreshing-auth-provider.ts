@@ -99,10 +99,16 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 			throw new Error('Auth storage must implement acquireLock and releaseLock together')
 	}
 
+	/**
+	 * The application's Donation Alerts client ID.
+	 */
 	public get clientId(): string {
 		return this._config.clientId
 	}
 
+	/**
+	 * The application's Donation Alerts client secret.
+	 */
 	public get clientSecret(): string {
 		return this._config.clientSecret
 	}
@@ -133,7 +139,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		if (token.scopes)
 			compareScopes(token.scopes, this._config.scopes, userId)
 
-		await this._withUserLock(userId, async () => await this._storage.set(userId, token))
+		await this._withUserLock(userId, async () => await this._storeToken(userId, token))
 
 		return { ...token, userId }
 	}
@@ -225,6 +231,11 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		await this._withUserLock(userId, async () => await this._storage.delete(userId))
 	}
 
+	/**
+	 * Returns the stored scopes for a registered user, or an empty array if none were recorded.
+	 *
+	 * @throws {@link UnregisteredUserError} If the user is missing from storage.
+	 */
 	public async getScopesForUser(user: UserIdResolvable): Promise<string[]> {
 		const userId = extractUserId(user)
 		const token = await this._storage.get(userId)
@@ -269,17 +280,22 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	}
 
 	/**
-	 * Forces a token refresh for the specified user and updates the provider's registry accordingly.
+	 * Refreshes the specified user's token and stores the result.
 	 *
 	 * @param user The ID of the user to refresh the token for.
+	 * @param rejectedAccessToken The token rejected by the API. When given, reuses a different,
+	 * still valid token already in storage. Omit this parameter to force a refresh.
 	 *
 	 * @throws {@link UnregisteredUserError} if the user is not registered in this provider.
 	 * @throws {@link InvalidTokenError} if the refresh token is missing or invalid.
 	 */
-	public async refreshAccessTokenForUser(user: UserIdResolvable): Promise<AccessTokenWithUserId> {
+	public async refreshAccessTokenForUser(
+		user: UserIdResolvable,
+		rejectedAccessToken?: string,
+	): Promise<AccessTokenWithUserId> {
 		const userId = extractUserId(user)
 
-		return await this._refreshUserToken(userId, undefined, true)
+		return await this._refreshUserToken(userId, undefined, { rejectedAccessToken })
 	}
 
 	private async _withUserLock<T>(userId: number, operation: () => Promise<T>): Promise<T> {
@@ -315,7 +331,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	private async _refreshUserToken(
 		userId: number,
 		scopes?: string[],
-		forceRefresh = false,
+		refresh?: { rejectedAccessToken?: string },
 	): Promise<AccessTokenWithUserId> {
 		const { token, isRefreshed } = await this._withUserLock(userId, async () => {
 			const currentToken = await this._storage.get(userId)
@@ -330,7 +346,10 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 			if (currentToken.scopes)
 				compareScopes(currentToken.scopes, scopes, userId)
 
-			if (!forceRefresh && currentToken.accessToken && !isAccessTokenExpired(currentToken))
+			const canReuseToken = refresh === undefined
+				|| (refresh.rejectedAccessToken !== undefined && refresh.rejectedAccessToken !== currentToken.accessToken)
+
+			if (canReuseToken && currentToken.accessToken && !isAccessTokenExpired(currentToken))
 				return { token: currentToken, isRefreshed: false }
 
 			if (!currentToken.refreshToken) {
@@ -348,7 +367,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 			)
 
 			const refreshedToken: AccessToken = { ...newToken, scopes: currentToken.scopes }
-			await this._storage.set(userId, refreshedToken)
+			await this._storeToken(userId, refreshedToken)
 
 			return { token: refreshedToken, isRefreshed: true }
 		})
@@ -357,6 +376,11 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 			this._emitter.emit('refresh', userId, token)
 
 		return { ...token, userId }
+	}
+
+	private async _storeToken(userId: number, token: AccessToken): Promise<void> {
+		if (!await this._storage.set(userId, token))
+			throw new Error(`Auth storage did not save the token for user "${userId}"`)
 	}
 
 	private _validateToken(token: AccessToken, userId?: number): void {

@@ -123,12 +123,12 @@ export class ApiClient {
 	 *
 	 * @param user The ID of the user making the request.
 	 * @param callOptions Options for the API call, including method, URL, and other details.
-	 * @param requestOptions Options for rate limiter request.
+	 * @param requestOptions Fetch options and, for `api` calls, rate limiter options.
 	 *
-	 * @throws {@link HttpError} If the response status code is outside the 200-299 range (excluding 429).
-	 * @throws {@link UnregisteredUserError} If the specified user is not registered in the authentication provider.
-	 * @throws {@link MissingScopeError} If the access token lacks the required scope to complete the request.
-	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
+	 * @throws {@link api-call!HttpError | HttpError} If the response status code is outside the 200-299 range (excluding 429).
+	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the specified user is not registered in the authentication provider.
+	 * @throws {@link auth!MissingScopeError | MissingScopeError} If the access token lacks the required scope to complete the request.
+	 * @throws {@link RateLimitError} If the limiter rejects the request or the Donation Alerts API returns 429.
 	 */
 	public async callApi<T = unknown>(
 		user: UserIdResolvable,
@@ -139,28 +139,31 @@ export class ApiClient {
 
 		const { authProvider } = this._options
 		const shouldAuth = callOptions.auth ?? true
-		let token: AccessTokenWithUserId | null = shouldAuth
+		const token: AccessTokenWithUserId | null = shouldAuth
 			? await authProvider.getAccessTokenForUser(userId, callOptions.scope
 					? [callOptions.scope]
 					: undefined)
 			: null
 
-		if (!token) {
+		if (!shouldAuth && callOptions.type && callOptions.type !== 'api') {
 			return await callDonationAlertsApi<T>(callOptions, undefined, {
 				...this._options.fetchOptions,
 				...requestOptions?.fetchOptions,
 			})
 		}
 
-		let response = await this._callApiInternal(callOptions, token.accessToken, requestOptions)
+		let response = await this._callApiInternal(callOptions, token?.accessToken, requestOptions)
 
-		if (response.status === 401 && authProvider.refreshAccessTokenForUser) {
-			token = await authProvider.refreshAccessTokenForUser(userId)
-			response = await this._callApiInternal(callOptions, token.accessToken, requestOptions)
+		if (response.status === 401 && token && authProvider.refreshAccessTokenForUser) {
+			void response.body?.cancel().catch(err => this._logger.debug(err))
+			const refreshed = await authProvider.refreshAccessTokenForUser(userId, token.accessToken)
+			response = await this._callApiInternal(callOptions, refreshed.accessToken, requestOptions)
 		}
 
-		if (response.status === 429)
+		if (response.status === 429) {
+			void response.body?.cancel().catch(err => this._logger.debug(err))
 			throw new RateLimitError(RateLimitErrorCode.LimitExceeded)
+		}
 
 		await handleDonationAlertsApiResponseError(response, callOptions)
 
@@ -179,15 +182,6 @@ export class ApiClient {
 		const type = callOptions.type ?? 'api'
 
 		this._logger.debug(`Calling ${type}: ${callOptions.method ?? 'GET'} ${callOptions.url}`)
-
-		if (callOptions.query)
-			this._logger.verbose(`Query: ${JSON.stringify(callOptions.query)}`)
-
-		if (callOptions.jsonBody)
-			this._logger.verbose(`Request JSON body: ${JSON.stringify(callOptions.jsonBody)}`)
-
-		if (callOptions.formBody)
-			this._logger.verbose(`Request form body: ${JSON.stringify(callOptions.formBody)}`)
 
 		const response =
 			type === 'api'

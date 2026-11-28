@@ -6,8 +6,8 @@ import type { AccessTokenWithUserId } from './access-token.js'
  *
  * @remarks
  * This interface can be implemented in various ways. Two built-in implementations are provided:
- * - {@link StaticAuthProvider} - Accepts a user and an access token, but does not support refreshing.
- * - {@link RefreshingAuthProvider} - Automatically refreshes access tokens upon expiration.
+ * - {@link StaticAuthProvider} stores a supplied access token.
+ * - {@link RefreshingAuthProvider} automatically refreshes expired access tokens.
  *
  * If these implementations are not sufficient for your use case, you can create a custom one.
  * For example, you could store and manage authentication data in Redis to share it between
@@ -53,6 +53,8 @@ export interface AuthProvider {
 	 * This method is optional and may not be implemented by all authentication providers.
 	 *
 	 * @param user The ID of a user whose token should be refreshed.
+	 * @param rejectedAccessToken The token rejected by the API, if any. A provider may return an already
+	 * rotated and still valid token when this value differs from the stored access token.
 	 */
-	refreshAccessTokenForUser?: (user: UserIdResolvable) => Promise<AccessTokenWithUserId>
+	refreshAccessTokenForUser?: (user: UserIdResolvable, rejectedAccessToken?: string) => Promise<AccessTokenWithUserId>
 }

@@ -141,5 +141,18 @@ describe('RefreshingAuthProvider', () => {
 			expect(refreshSpy).toHaveBeenCalledTimes(1)
 			expect(result.accessToken).toBe('FORCED_ACCESS')
 		})
+
+		it('should report a rejected storage write without emitting a refresh event', async () => {
+			const original = createToken()
+			await provider.addUser(USER_ID, original)
+			vi.spyOn(utils, 'refreshAccessToken').mockResolvedValue(createToken({ accessToken: 'UNSAVED' }))
+			vi.spyOn(storage, 'set').mockResolvedValueOnce(false)
+			const onRefresh = vi.fn()
+			provider.on('refresh', onRefresh)
+
+			await expect(provider.refreshAccessTokenForUser(USER_ID)).rejects.toThrow('Auth storage did not save the token')
+			expect(onRefresh).not.toHaveBeenCalled()
+			await expect(storage.get(USER_ID)).resolves.toEqual(original)
+		})
 	})
 })
