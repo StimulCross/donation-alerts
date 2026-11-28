@@ -17,8 +17,8 @@ export class DonationAlertsApiPaginator<D, T> {
 	private _path?: string
 	private _currentPage?: number
 	private _totalPages?: number
-	private _from?: number
-	private _to?: number
+	private _from?: number | null
+	private _to?: number | null
 	private _perPage?: number
 	private _total?: number
 
@@ -47,15 +47,15 @@ export class DonationAlertsApiPaginator<D, T> {
 	/**
 	 * The index of the first element in the currently fetched page.
 	 */
-	public get from(): number | null | undefined {
-		return this._from
+	public get from(): number | null {
+		return this._from ?? null
 	}
 
 	/**
 	 * The index of the last element in the currently fetched page.
 	 */
-	public get to(): number | null | undefined {
-		return this._to
+	public get to(): number | null {
+		return this._to ?? null
 	}
 
 	/**

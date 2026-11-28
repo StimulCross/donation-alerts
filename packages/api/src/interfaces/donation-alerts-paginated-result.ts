@@ -18,14 +18,14 @@ export interface DonationAlertsResultPagination {
 	perPage: number
 
 	/**
-	 * The index of the first item on the current page.
+	 * The index of the first item on the current page, or `null` if the page is empty.
 	 */
-	from: number
+	from: number | null
 
 	/**
-	 * The index of the last item on the current page.
+	 * The index of the last item on the current page, or `null` if the page is empty.
 	 */
-	to: number
+	to: number | null
 
 	/**
 	 * The total number of items.
