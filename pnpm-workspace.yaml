@@ -8,4 +8,4 @@ allowBuilds:
   unrs-resolver: true
 minimumReleaseAgeExclude:
   - eslint@10.14.0
-  - '@stimulcross/rate-limiter@0.1.0 || 0.1.1'
+  - '@stimulcross/rate-limiter@0.1.0 || 0.1.1 || 0.2.0'

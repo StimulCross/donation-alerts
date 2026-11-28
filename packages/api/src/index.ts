@@ -84,8 +84,10 @@ export {
 	type UserIdResolvableType,
 } from '@donation-alerts/common'
 export {
+	type FixedResultRateLimiter,
 	type LimitBehavior,
 	Priority,
+	type PriorityMode,
 	type RateLimiter,
 	RateLimitError,
 	RateLimitErrorCode,

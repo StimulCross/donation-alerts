@@ -262,8 +262,8 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0
       '@stimulcross/rate-limiter':
-        specifier: ~0.1.1
-        version: 0.1.1
+        specifier: ~0.2.0
+        version: 0.2.0
       cross-sha256:
         specifier: ^1.2.0
         version: 1.2.0
@@ -1526,8 +1526,8 @@ packages:
     resolution: {integrity: sha512-2Q3eu3khiIYzYRjwU9onqpe56nLabp0HT6b6n7hKPaWH70MqeILLIaJMy9SZk7+j5aZPq8fCa0iuLiCp521F1w==}
     engines: {node: '>=20'}
 
-  '@stimulcross/rate-limiter@0.1.1':
-    resolution: {integrity: sha512-OzlIUSnME2D/zuiaBJiBeyL3JOBbUUWrcigT1tPg1R8RhRACxVjhn1Bs/CSOTFu3ctm/ztSFYFveMT5lHK/7xA==}
+  '@stimulcross/rate-limiter@0.2.0':
+    resolution: {integrity: sha512-IZb0b1NtG9ja4R69FY3C/mp3YlGJfn0HGBIqYKxHE3eamDRoi8YW0rhbYg2Gxc4ZFG+E240PmQm19gXfkwFC0A==}
     engines: {node: '>=22.13.0'}
 
   '@stylistic/eslint-plugin@5.10.0':
@@ -5355,7 +5355,7 @@ snapshots:
       safe-stable-stringify: 2.5.0
       std-env: 3.10.0
 
-  '@stimulcross/rate-limiter@0.1.1':
+  '@stimulcross/rate-limiter@0.2.0':
     dependencies:
       '@stimulcross/ds-binary-heap': 0.2.0
       '@stimulcross/ds-deque': 0.1.0
