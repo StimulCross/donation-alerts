@@ -92,6 +92,16 @@ describe('callDonationAlertsApiRaw', () => {
 
 		expect(requestOptions?.body).toBeUndefined()
 	})
+
+	it('should append query parameters before the fragment of a custom URL', async () => {
+		await callDonationAlertsApiRaw({
+			type: 'custom',
+			url: 'https://example.test/items?category=books#details',
+			query: { search: 'A + B' },
+		})
+
+		expect(fetchCalls[0][0]).toBe('https://example.test/items?category=books&search=A%20%2B%20B#details')
+	})
 })
 
 describe('callDonationAlertsApi', () => {

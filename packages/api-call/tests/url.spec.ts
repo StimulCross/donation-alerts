@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDonationAlertsApiUrl } from '../src/utils/det-donation-alerts-api-url.js'
+import { getDonationAlertsApiUrl } from '../src/utils/get-donation-alerts-api-url.js'
 
 describe('getDonationAlertsApiUrl', () => {
 	it('should return API URL for type "api" when path starts with slash', () => {

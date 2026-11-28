@@ -1,7 +1,6 @@
 import type { DonationAlertsApiCallOptions } from '../interfaces/donation-alerts-api-call-options.js'
-import { qsStringify } from '@donation-alerts/common'
 import { HttpError } from '../errors/http.error.js'
-import { getDonationAlertsApiUrl } from './det-donation-alerts-api-url.js'
+import { getDonationAlertsRequestUrl } from './get-donation-alerts-api-url.js'
 
 /** @internal */
 export async function handleDonationAlertsApiResponseError(
@@ -23,10 +22,14 @@ export async function handleDonationAlertsApiResponseError(
 			}
 		}
 
-		const url = getDonationAlertsApiUrl(options.url, options.type ?? 'api')
-		const fullUrl = `${url}${qsStringify(options.query, true)}`
-
-		throw new HttpError(response.status, response.statusText, fullUrl, options.method ?? 'GET', text, isJson)
+		throw new HttpError(
+			response.status,
+			response.statusText,
+			getDonationAlertsRequestUrl(options),
+			options.method ?? 'GET',
+			text,
+			isJson,
+		)
 	}
 }
 

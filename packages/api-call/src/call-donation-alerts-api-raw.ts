@@ -1,6 +1,6 @@
 import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from './interfaces/donation-alerts-api-call-options.js'
 import { qsStringify } from '@donation-alerts/common'
-import { getDonationAlertsApiUrl } from './utils/det-donation-alerts-api-url.js'
+import { getDonationAlertsRequestUrl } from './utils/get-donation-alerts-api-url.js'
 
 /**
  * Makes a raw HTTP call to the Donation Alerts API with the given options and returns the raw {@link Response}
@@ -33,9 +33,7 @@ export async function callDonationAlertsApiRaw(
 	accessToken?: string,
 	fetchOptions: DonationAlertsCallFetchOptions = {},
 ): Promise<Response> {
-	const type = options.type ?? 'api'
-	const url = getDonationAlertsApiUrl(options.url, type)
-	const params = qsStringify(options.query, true)
+	const url = getDonationAlertsRequestUrl(options)
 
 	const headers = new Headers()
 	headers.append('Accept', 'application/json')
@@ -61,5 +59,5 @@ export async function callDonationAlertsApiRaw(
 		body,
 	}
 
-	return await fetch(`${url}${params}`, requestOptions)
+	return await fetch(url, requestOptions)
 }
