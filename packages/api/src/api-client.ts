@@ -119,7 +119,7 @@ export class ApiClient {
 	 *
 	 * @param user The ID of the user making the request.
 	 * @param callOptions Options for the API call, including method, URL, and other details.
-	 * @param requestOptions Fetch options and, for `api` calls, rate limiter options.
+	 * @param requestOptions Fetch options and, for `api` and `auth` calls, rate limiter options.
 	 *
 	 * @throws {@link api-call!HttpError | HttpError} If the response status code is outside the 200-299 range (excluding 429).
 	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} If the specified user is not registered in the authentication provider.
@@ -141,7 +141,7 @@ export class ApiClient {
 					: undefined)
 			: null
 
-		if (!shouldAuth && callOptions.type && callOptions.type !== 'api') {
+		if (!shouldAuth && callOptions.type === 'custom') {
 			return await callDonationAlertsApi<T>(callOptions, undefined, {
 				...this._options.fetchOptions,
 				...requestOptions?.fetchOptions,
@@ -180,7 +180,7 @@ export class ApiClient {
 		this._logger.debug(`Calling ${type}: ${callOptions.method ?? 'GET'} ${callOptions.url}`)
 
 		const response =
-			type === 'api'
+			type === 'api' || type === 'auth'
 				? await this._rateLimiter.run(
 						async () => await callDonationAlertsApiRaw(callOptions, accessToken, fetchOptions),
 						requestOptions?.rateLimiterOptions,

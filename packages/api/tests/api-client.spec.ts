@@ -65,25 +65,55 @@ describe('ApiClient requests', () => {
 			.toThrow('request cancelled')
 	})
 
-	it('should refresh after a 401 and retry with the new access token', async () => {
-		const seenAuthorizations: Array<string | null> = []
+	it('should schedule the refresh and retry after a 401 through the same limiter as the original request', async () => {
+		vi.useFakeTimers()
+		const rateLimiter = new TokenBucketLimiter({
+			limitOptions: { capacity: 1, refillRate: 1 },
+			queue: { capacity: 5, concurrency: 1 },
+			limitBehavior: 'enqueue',
+		})
+		const authProvider = new RefreshingAuthProvider({ clientId: 'id', clientSecret: 'secret', rateLimiter })
+		const client = new ApiClient({ authProvider, rateLimiter })
+		const starts: Array<{ path: string, authorization: string | null }> = []
 
 		vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
 			const request = new Request(input, init)
-
-			if (new URL(request.url).pathname === '/oauth/token')
-				return Response.json({ access_token: 'fresh', expires_in: 3600 })
-
+			const path = new URL(request.url).pathname
 			const authorization = request.headers.get('Authorization')
-			seenAuthorizations.push(authorization)
+			starts.push({ path, authorization })
+
+			if (path === '/oauth/token')
+				return Response.json({ access_token: 'fresh', expires_in: 3600 })
 
 			return authorization === 'Bearer fresh'
 				? Response.json({ data: { id: USER_ID } })
 				: new Response(null, { status: 401 })
 		})
 
-		await expect(api.callApi(USER_ID, { url: 'user/oauth' })).resolves.toEqual({ data: { id: USER_ID } })
-		expect(seenAuthorizations).toEqual(['Bearer access', 'Bearer fresh'])
+		try {
+			await authProvider.addUser(USER_ID, {
+				accessToken: 'access',
+				refreshToken: 'refresh',
+				expiresIn: 3600,
+				obtainmentTimestamp: Date.now(),
+			})
+
+			const request = client.callApi(USER_ID, { url: 'user/oauth' })
+
+			await vi.advanceTimersByTimeAsync(0)
+			expect(starts).toEqual([{ path: '/api/v1/user/oauth', authorization: 'Bearer access' }])
+
+			await vi.advanceTimersByTimeAsync(1100)
+			expect(starts.slice(1)).toEqual([{ path: '/oauth/token', authorization: null }])
+
+			await vi.advanceTimersByTimeAsync(1100)
+			await expect(request).resolves.toEqual({ data: { id: USER_ID } })
+			expect(starts.slice(2)).toEqual([{ path: '/api/v1/user/oauth', authorization: 'Bearer fresh' }])
+		}
+		finally {
+			await rateLimiter.destroy()
+			vi.useRealTimers()
+		}
 	})
 
 	it('should share a refreshed token across concurrent requests rejected with HTTP 401', async () => {
@@ -108,10 +138,14 @@ describe('ApiClient requests', () => {
 		expect(paths.filter(path => path === '/oauth/token')).toHaveLength(1)
 	})
 
-	it.each([true, false])('should expose RateLimitError on HTTP 429 with auth set to %s', async auth => {
+	it.each([
+		{ type: 'api', url: 'user/oauth', auth: true },
+		{ type: 'api', url: 'user/oauth', auth: false },
+		{ type: 'auth', url: 'token', auth: false },
+	] as const)('should expose RateLimitError on HTTP 429 for $type calls with auth set to $auth', async callOptions => {
 		vi.stubGlobal('fetch', () => new Response(null, { status: 429 }))
 
-		const request = api.callApi(USER_ID, { url: 'user/oauth', auth })
+		const request = api.callApi(USER_ID, callOptions)
 		await expect(request).rejects.toBeInstanceOf(RateLimitError)
 		await expect(request).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
 	})
@@ -147,7 +181,11 @@ describe('ApiClient requests', () => {
 		await expect(api.users.getSocketConnectionToken(user)).resolves.toBe('socket-token')
 	})
 
-	it('should reject an immediate second request when the local rate limiter cannot admit it', async () => {
+	it.each([
+		{ type: 'api', url: 'user/oauth', auth: false },
+		{ type: 'auth', url: 'token', auth: true },
+		{ type: 'auth', url: 'token', auth: false },
+	] as const)('should apply the same quota to $type calls with auth set to $auth', async callOptions => {
 		vi.useFakeTimers({ toFake: ['performance'] })
 		const client = new ApiClient({ authProvider: api.authProvider })
 		const fetch = vi.fn(() => Response.json({ data: { id: USER_ID } }))
@@ -156,7 +194,7 @@ describe('ApiClient requests', () => {
 		try {
 			await expect(client.callApi(USER_ID, { url: 'user/oauth' })).resolves.toEqual({ data: { id: USER_ID } })
 
-			await expect(client.callApi(USER_ID, { url: 'user/oauth', auth: false }, {
+			await expect(client.callApi(USER_ID, callOptions, {
 				rateLimiterOptions: { limitBehavior: 'reject' },
 			})).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
 
@@ -165,6 +203,23 @@ describe('ApiClient requests', () => {
 		finally {
 			vi.useRealTimers()
 		}
+	})
+
+	it('should send a custom URL without entering the Donation Alerts limiter', async () => {
+		const rateLimiter = {
+			run: vi.fn(async () => { throw new Error('unexpected rate limiter call') }),
+			clear: async () => {},
+		}
+		const client = new ApiClient({ authProvider: api.authProvider, rateLimiter })
+		const fetch = vi.fn(() => Response.json({ ok: true }))
+		vi.stubGlobal('fetch', fetch)
+
+		await expect(client.callApi(USER_ID, { type: 'custom', url: 'https://example.test/', auth: false }))
+			.resolves
+			.toEqual({ ok: true })
+
+		expect(fetch).toHaveBeenCalledTimes(1)
+		expect(rateLimiter.run).not.toHaveBeenCalled()
 	})
 
 	it('should start a queued high-priority request first with a strict limiter', async () => {

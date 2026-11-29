@@ -53,7 +53,8 @@
 		"@donation-alerts/api-call": "workspace:*",
 		"@donation-alerts/common": "workspace:*",
 		"@stimulcross/ds-deque": "^0.1.0",
-		"@stimulcross/logger": "^9.0.0"
+		"@stimulcross/logger": "^9.0.0",
+		"@stimulcross/rate-limiter": "~0.2.0"
 	},
 	"devDependencies": {
 		"@donation-alerts/eslint-configs": "workspace:*",

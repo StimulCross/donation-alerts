@@ -1,12 +1,14 @@
 import type { UserIdResolvable } from '@donation-alerts/common'
 import type { DefineEvents } from '@donation-alerts/common/internal'
 import type { Logger } from '@stimulcross/logger'
+import type { RateLimiter } from '@stimulcross/rate-limiter'
 import type { AccessToken, AccessTokenWithUserId } from '../interfaces/access-token.js'
 import type { AuthProvider } from '../interfaces/auth-provider.js'
 import type { AuthStorage } from '../interfaces/auth-storage.js'
 import { callDonationAlertsApi } from '@donation-alerts/api-call'
 import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common/internal'
 import { createLogger } from '@stimulcross/logger'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 import { InvalidTokenError } from '../errors/invalid-token.error.js'
 import { UnregisteredUserError } from '../errors/unregistered-user.error.js'
 import { MemoryAuthStorageAdapter } from '../storages/memory-auth-storage.adapter.js'
@@ -67,6 +69,16 @@ export interface RefreshingAuthProviderConfig {
 	 * both {@link AuthStorage.acquireLock} and {@link AuthStorage.releaseLock} with a shared per-user lock.
 	 */
 	storage?: AuthStorage
+
+	/**
+	 * Schedules the provider's token exchanges, refresh requests and user profile lookups.
+	 *
+	 * By default, the provider creates its own token bucket with a capacity of one and a refill rate
+	 * of 0.95 tokens per second. It queues up to 20 requests for up to 25 seconds.
+	 * Pass the same limiter to {@link api!ApiClientOptions.rateLimiter | ApiClientOptions.rateLimiter}
+	 * to share the request budget with the API client.
+	 */
+	rateLimiter?: RateLimiter
 }
 
 /**
@@ -77,6 +89,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	private readonly _logger: Logger = createLogger('RefreshingAuthProvider')
 	private readonly _config: RefreshingAuthProviderConfig
 	private readonly _storage: AuthStorage
+	private readonly _rateLimiter: RateLimiter
 	private readonly _pendingUserOperations = new Map<number, Promise<void>>()
 
 	/**
@@ -98,6 +111,13 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 
 		if (hasAcquireLock !== hasReleaseLock)
 			throw new Error('Auth storage must implement acquireLock and releaseLock together')
+
+		this._rateLimiter = config.rateLimiter ?? new TokenBucketLimiter({
+			limitOptions: { capacity: 1, refillRate: 0.95 },
+			queue: { capacity: 20, maxWaitMs: 25_000 },
+			limitBehavior: 'enqueue',
+			loggerOptions: { context: 'da:auth:limiter' },
+		})
 	}
 
 	/**
@@ -159,23 +179,13 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		let isTokenRefreshed = false
 
 		if (isAccessTokenExpired(accessToken)) {
-			accessToken = await refreshAccessToken(
-				this._config.clientId,
-				this._config.clientSecret,
-				accessToken.refreshToken,
-				accessToken.scopes ?? this._config.scopes,
-			)
+			accessToken = await this._refreshToken(token.refreshToken, token.scopes ?? this._config.scopes)
 
 			accessToken.scopes = token.scopes
 			isTokenRefreshed = true
 		}
 
-		const user = await callDonationAlertsApi<{ data: { id: number } }>(
-			{ type: 'api', url: 'user/oauth' },
-			accessToken.accessToken,
-		)
-
-		const userId = user.data.id
+		const userId = await this._fetchUserId(accessToken.accessToken)
 
 		await this.addUser(userId, accessToken)
 
@@ -197,27 +207,20 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	 * against the scopes specified in the constructor.
 	 */
 	public async addUserForCode(code: string, scopes?: string[]): Promise<AccessTokenWithUserId> {
-		if (!this._config.redirectUri)
+		const { clientId, clientSecret, redirectUri } = this._config
+
+		if (!redirectUri)
 			throw new Error('Exchanging authorization code requires "redirectUri" option to be specified')
 
-		const token = await getAccessToken(
-			this._config.clientId,
-			this._config.clientSecret,
-			this._config.redirectUri,
-			code,
-		)
-
-		const user = await callDonationAlertsApi<{ data: { id: number } }>(
-			{ type: 'api', url: 'user/oauth' },
-			token.accessToken,
-		)
+		const token = await this._rateLimiter.run(async () => await getAccessToken(clientId, clientSecret, redirectUri, code))
+		const userId = await this._fetchUserId(token.accessToken)
 
 		token.scopes = scopes
 
-		await this.addUser(user.data.id, token)
-		this._emitter.emit('refresh', user.data.id, token)
+		await this.addUser(userId, token)
+		this._emitter.emit('refresh', userId, token)
 
-		return { ...token, userId: user.data.id }
+		return { ...token, userId }
 	}
 
 	/**
@@ -360,12 +363,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 				)
 			}
 
-			const newToken = await refreshAccessToken(
-				this._config.clientId,
-				this._config.clientSecret,
-				currentToken.refreshToken,
-				currentToken.scopes,
-			)
+			const newToken = await this._refreshToken(currentToken.refreshToken, currentToken.scopes)
 
 			const refreshedToken: AccessToken = { ...newToken, scopes: currentToken.scopes }
 			await this._storeToken(userId, refreshedToken)
@@ -377,6 +375,25 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 			this._emitter.emit('refresh', userId, token)
 
 		return { ...token, userId }
+	}
+
+	private async _refreshToken(refreshToken: string, scopes?: string[]): Promise<AccessToken> {
+		return await this._rateLimiter.run(
+			async () => await refreshAccessToken(
+				this._config.clientId,
+				this._config.clientSecret,
+				refreshToken,
+				scopes,
+			),
+		)
+	}
+
+	private async _fetchUserId(accessToken: string): Promise<number> {
+		const user = await this._rateLimiter.run(
+			async () => await callDonationAlertsApi<{ data: { id: number } }>({ url: 'user/oauth' }, accessToken),
+		)
+
+		return user.data.id
 	}
 
 	private async _storeToken(userId: number, token: AccessToken): Promise<void> {

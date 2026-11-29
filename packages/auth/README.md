@@ -119,6 +119,7 @@ To instantiate a `RefreshingAuthProvider`, configure it with a [RefreshingAuthPr
 - **redirectUri** (optional) – Your application's redirect URI, used in the `addUserForCode` method to exchange an authorization code for an access token.
 - **scopes** (optional) – Scopes required at registration when the token's scopes are supplied.
 - **storage** (optional) – An adapter that stores user tokens. Defaults to in-memory storage. When multiple processes share an adapter backed by Redis or a similar service, implement both `acquireLock` and `releaseLock` to serialize token updates for each user across processes. See [AuthStorage](https://stimulcross.github.io/donation-alerts/interfaces/auth.AuthStorage.html).
+- **rateLimiter** (optional) – Schedules the provider's HTTP requests. The default token bucket starts up to 0.95 requests per second, with a queue of up to 20 requests and a 25-second wait deadline.
 
 ```ts
 import { RefreshingAuthProvider } from '@donation-alerts/auth';
@@ -130,6 +131,8 @@ const authProvider = new RefreshingAuthProvider({
 	scopes: ['oauth-user-show', 'oauth-donation-index', 'oauth-custom_alert-store'],
 });
 ```
+
+The provider schedules OAuth code exchanges, token refreshes and user profile lookups. Its limiter's rejections propagate to the caller, and non-success HTTP responses from the provider's requests are reported as `HttpError`. To put provider and client requests on one budget, see [Sharing a rate limiter](https://github.com/StimulCross/donation-alerts/tree/main/packages/api#sharing-a-rate-limiter).
 
 #### Managing Users
 

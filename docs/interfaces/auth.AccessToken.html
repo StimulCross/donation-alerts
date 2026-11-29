@@ -15,14 +15,14 @@
 <div class="tsd-comment tsd-typography"><p>Represents the data of an OAuth access token returned by Donation Alerts.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">AccessToken</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#accesstoken">accessToken</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#expiresin">expiresIn</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#obtainmenttimestamp">obtainmentTimestamp</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#refreshtoken">refreshToken</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scopes">scopes</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="2242">
+<section class="tsd-panel tsd-hierarchy" data-refl="2251">
 <h4>Hierarchy (<a href="../hierarchy.html#auth.AccessToken">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">AccessToken</span>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="auth.AccessTokenWithUserId.html" class="tsd-signature-type tsd-kind-interface">AccessTokenWithUserId</a></li></ul></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L4">packages/auth/src/interfaces/access-token.ts:4</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L4">packages/auth/src/interfaces/access-token.ts:4</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -45,28 +45,28 @@
 <div class="tsd-comment tsd-typography"><p>The access token, required for all authenticated requests to the Donation Alerts API.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L8">packages/auth/src/interfaces/access-token.ts:8</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L8">packages/auth/src/interfaces/access-token.ts:8</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="expiresin"><code class="tsd-tag">Readonly</code><span>expires<wbr/>In</span><a href="#expiresin" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">expiresIn</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The time remaining, in seconds from the obtainment timestamp, until the access token expires.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L18">packages/auth/src/interfaces/access-token.ts:18</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L18">packages/auth/src/interfaces/access-token.ts:18</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="obtainmenttimestamp"><code class="tsd-tag">Readonly</code><span>obtainment<wbr/>Timestamp</span><a href="#obtainmenttimestamp" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">obtainmentTimestamp</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The timestamp, in milliseconds since UNIX epoch, when the token was obtained.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L23">packages/auth/src/interfaces/access-token.ts:23</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L23">packages/auth/src/interfaces/access-token.ts:23</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="refreshtoken"><code class="tsd-tag">Readonly</code><span>refresh<wbr/>Token</span><a href="#refreshtoken" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">refreshToken</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The refresh token used to obtain a new access token when the current one expires.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L13">packages/auth/src/interfaces/access-token.ts:13</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L13">packages/auth/src/interfaces/access-token.ts:13</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="scopes"><code class="tsd-tag">Optional</code><span>scopes</span><a href="#scopes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">scopes</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div>
@@ -100,7 +100,7 @@ that scope management for your access tokens is accurate and reliable.</p>
 </ul>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/6f39b26ad6a64ef9436495ab0d0e10168cc28797/packages/auth/src/interfaces/access-token.ts#L46">packages/auth/src/interfaces/access-token.ts:46</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/StimulCross/donation-alerts/blob/309632c204d6636eaf966f418756cc9b51b47cf7/packages/auth/src/interfaces/access-token.ts#L46">packages/auth/src/interfaces/access-token.ts:46</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

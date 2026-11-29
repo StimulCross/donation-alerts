@@ -16,7 +16,8 @@ export interface DonationAlertsApiRequestOptions {
 	/**
 	 * Options for the limiter that schedules the request before it starts.
 	 *
-	 * Applies to calls of type `api`. Support for individual options depends on the configured limiter.
+	 * Applies to calls of type `api` and `auth` made by the client. Support for individual options
+	 * depends on the configured limiter.
 	 */
 	rateLimiterOptions?: RateLimiterRunOptions
 }

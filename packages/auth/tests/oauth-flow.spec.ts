@@ -1,4 +1,7 @@
-import type { AccessToken, AuthStorage } from '../src/index.js'
+import type { LoggerOptions } from '@stimulcross/logger'
+import type { AccessToken, AuthStorage, RefreshingAuthProviderConfig } from '../src/index.js'
+import { RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { InvalidTokenError, MissingScopeError, RefreshingAuthProvider, UnregisteredUserError } from '../src/index.js'
 
@@ -11,13 +14,20 @@ vi.mock('@stimulcross/logger', async importOriginal => {
 
 	return {
 		...actual,
-		createLogger: vi.fn(() => loggerMock),
+		createLogger: vi.fn((options: string | LoggerOptions) => typeof options === 'string'
+			? loggerMock
+			: actual.createLogger(options)),
 	}
 })
 
 const USER_ID = 123
 const SCOPES = ['oauth-user-show', 'oauth-donation-index']
-const CONFIG = { clientId: 'client-id', clientSecret: 'client-secret', redirectUri: 'https://example.test/oauth' }
+const CONFIG = {
+	clientId: 'client-id',
+	clientSecret: 'client-secret',
+	redirectUri: 'https://example.test/oauth',
+	rateLimiter: { run: async task => await task(), clear: async () => {} },
+} satisfies RefreshingAuthProviderConfig
 const EXPIRED_TOKEN: AccessToken = {
 	accessToken: 'expired',
 	refreshToken: 'original-refresh',
@@ -42,9 +52,13 @@ describe('OAuth token flows', () => {
 		loggerMock.error.mockClear()
 	})
 
-	afterEach(() => vi.unstubAllGlobals())
+	afterEach(() => {
+		vi.useRealTimers()
+		vi.unstubAllGlobals()
+	})
 
-	it('should exchange the authorization code using an encoded POST body and register the returned user', async () => {
+	it('should exchange the authorization code using an encoded POST body and rate-limit the profile lookup', async () => {
+		vi.useFakeTimers()
 		const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
 			const request = new Request(input, init)
 
@@ -71,13 +85,40 @@ describe('OAuth token flows', () => {
 		})
 		vi.stubGlobal('fetch', fetch)
 
-		const provider = new RefreshingAuthProvider(CONFIG)
-		const token = await provider.addUserForCode('code + &', SCOPES)
+		const provider = new RefreshingAuthProvider({ ...CONFIG, rateLimiter: undefined })
+		const registration = provider.addUserForCode('code + &', SCOPES)
+		await vi.advanceTimersByTimeAsync(0)
+		expect(fetch).toHaveBeenCalledTimes(1)
+		await vi.advanceTimersByTimeAsync(1100)
+		const token = await registration
 
 		expect(token).toMatchObject({ userId: USER_ID, accessToken: 'access', refreshToken: 'refresh' })
 		expect(await provider.getAccessTokenForUser(USER_ID, SCOPES)).toEqual(token)
 		await expect(provider.getScopesForUser(USER_ID)).resolves.toEqual(SCOPES)
 		expect(fetch).toHaveBeenCalledTimes(2)
+	})
+
+	it('should propagate a limiter rejection when a token refresh exhausts the quota for profile lookup', async () => {
+		vi.useFakeTimers({ toFake: ['performance'] })
+		const rateLimiter = new TokenBucketLimiter({ limitOptions: { capacity: 1, refillRate: 1 } })
+		const fetch = vi.fn((url: string) => {
+			expect(new URL(url).pathname).toBe('/oauth/token')
+
+			return Response.json({ access_token: 'fresh-access', expires_in: 3600 })
+		})
+		vi.stubGlobal('fetch', fetch)
+		const provider = new RefreshingAuthProvider({ ...CONFIG, rateLimiter })
+
+		try {
+			const registration = provider.addUserForToken(EXPIRED_TOKEN)
+			await expect(registration).rejects.toBeInstanceOf(RateLimitError)
+			await expect(registration).rejects.toMatchObject({ code: RateLimitErrorCode.LimitExceeded })
+			expect(fetch).toHaveBeenCalledTimes(1)
+			await expect(provider.hasUser(USER_ID)).resolves.toBe(false)
+		}
+		finally {
+			await rateLimiter.destroy()
+		}
 	})
 
 	it('should reject a code exchange without a refresh token before requesting the user profile', async () => {

@@ -360,7 +360,7 @@ For a complete list of available alert data fields, refer to the [DonationAlerts
 
 The Donation Alerts API allows up to 60 requests per minute per application. [Donation Alerts request limits](https://www.donationalerts.com/apidoc#introduction__http_api_requests__limitations)
 
-By default, the rate limiter starts requests at a sustained rate of 0.95 per second. Requests that cannot start immediately wait in a bounded queue.
+`ApiClient` schedules calls of type `api` and `auth` through its limiter. Requests of type `custom` go directly to `fetch`. By default, the limiter starts requests at a sustained rate of 0.95 per second. Requests that cannot start immediately wait in a bounded queue.
 
 The library uses a token bucket rate limiter implementation from the [`@stimulcross/rate-limiter`](https://github.com/StimulCross/rate-limiter) package with the following default settings:
 
@@ -401,11 +401,33 @@ const apiClient = new ApiClient({
 
 Strict priority changes the order of queued starts. The request rate, queue capacity and wait deadlines still apply. During a stream of higher-priority requests, lower-priority calls can expire in the queue.
 
-`ApiClient` applies its limiter to calls of type `api`. The auth provider makes its own requests, including OAuth exchanges, token refreshes and the profile lookup when registering a user from a token or authorization code.
-
-Share a limiter across clients using the same application quota. For a quota shared across processes, provide a distributed implementation of [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) through [rateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.ApiClientOptions.html#ratelimiter).
-
 Import the `RateLimiter` and `RateLimiterRunOptions` types from `@donation-alerts/api` when implementing a custom limiter. [RateLimiterRunOptions reference](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiterRunOptions.html)
+
+#### Sharing a rate limiter
+
+`ApiClient` and `RefreshingAuthProvider` each create their own limiter by default. For one request budget per Donation Alerts application, pass the same `rateLimiter` instance to both. The shared budget covers API requests, OAuth code exchanges, token refreshes and the profile lookups used during registration. When a `401` triggers a refresh, the token request and the retry each consume a separate slot.
+
+```ts
+import { ApiClient } from '@donation-alerts/api'
+import { RefreshingAuthProvider } from '@donation-alerts/auth'
+import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
+
+const rateLimiter = new TokenBucketLimiter({
+	limitOptions: { capacity: 1, refillRate: 0.95 },
+	queue: { capacity: 20, maxWaitMs: 25_000 },
+	limitBehavior: 'enqueue',
+})
+
+const authProvider = new RefreshingAuthProvider({
+	clientId: '<CLIENT_ID>',
+	clientSecret: '<CLIENT_SECRET>',
+	redirectUri: '<REDIRECT_URI>',
+	rateLimiter,
+})
+const apiClient = new ApiClient({ authProvider, rateLimiter })
+```
+
+Provider requests use the limiter's default key. Leave `rateLimiterOptions.key` unset on client requests that should share that budget. The same instance can also be passed to multiple clients or providers for the same application in one process. To share a budget across processes, use a distributed [RateLimiter](https://stimulcross.github.io/donation-alerts/interfaces/api.RateLimiter.html) that coordinates the application quota across them.
 
 ### Request Options
 
@@ -442,7 +464,7 @@ If the abort signal fires while the request is queued, the default limiter rejec
 
 #### Rate limiter options
 
-The default rate limiter implementation supports the following options for all API methods:
+The default rate limiter supports the following options on `api` and `auth` requests made by `ApiClient`. The auth provider uses its own limiter settings for any refresh performed on behalf of a client request.
 
 - `id` assigns a diagnostic identifier to the request.
 - `key` selects a quota bucket. Use the same key for requests that share one application quota.
