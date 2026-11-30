@@ -1,5 +1,5 @@
 import type { DonationAlertsApiCallOptions, DonationAlertsCallType } from '../interfaces/donation-alerts-api-call-options.js'
-import { qsStringify } from '@donation-alerts/common/internal'
+import { qsStringify } from './qs-stringify.js'
 
 const SLASH_REGEX = /^\//u
 

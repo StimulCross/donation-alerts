@@ -1,6 +1,6 @@
 import type { DonationAlertsApiCallOptions, DonationAlertsCallFetchOptions } from './interfaces/donation-alerts-api-call-options.js'
-import { qsStringify } from '@donation-alerts/common/internal'
 import { getDonationAlertsRequestUrl } from './utils/get-donation-alerts-api-url.js'
+import { qsStringify } from './utils/qs-stringify.js'
 
 /**
  * Makes a raw HTTP call to the Donation Alerts API with the given options and returns the raw {@link Response}

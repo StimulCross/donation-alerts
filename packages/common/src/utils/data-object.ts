@@ -1,10 +1,11 @@
-import { klona } from 'klona'
-
 /** @internal */
 export const rawDataSymbol: unique symbol = Symbol('donationAlertsRawData')
 
 /**
  * Retrieves a deep clone of the raw data of the given `DataObject` instance.
+ *
+ * @remarks
+ * The raw API or event payload must be compatible with `structuredClone()`.
  *
  * @param data The `DataObject` instance from which to obtain the raw data.
  *
@@ -17,7 +18,7 @@ export const rawDataSymbol: unique symbol = Symbol('donationAlertsRawData')
  * ```
  */
 export function getRawData<T>(data: DataObject<T>): T {
-	return klona(data[rawDataSymbol])
+	return structuredClone(data[rawDataSymbol])
 }
 
 /** @internal */

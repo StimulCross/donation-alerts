@@ -231,6 +231,8 @@ DonationAlerts enables merchants to sell their merchandise by providing API meth
 
 Signed merchandise operations use the client secret from `apiClient.authProvider`. Configure a `RefreshingAuthProvider` with your application's client secret before running these examples.
 
+Run signed operations on your backend to keep the client secret private.
+
 #### Creating merchandise
 
 To create merchandise, use the [createMerchandise](https://stimulcross.github.io/donation-alerts/classes/api.DonationAlertsMerchandiseApi.html#createmerchandise) method:

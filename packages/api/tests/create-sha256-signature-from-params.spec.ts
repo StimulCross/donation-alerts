@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createSha256SignatureFromParams } from '../src/utils/create-sha256-signature-from-params.js'
 
 describe('createSha256SignatureFromParams', () => {
 	const secret = 'test_secret'
 
-	it('should generate same signature for same params regardless of key order', () => {
+	it('should generate same signature for same params regardless of key order', async () => {
 		const a = {
 			foo: 'xyz',
 			bar: 'abc',
@@ -15,13 +16,13 @@ describe('createSha256SignatureFromParams', () => {
 			foo: 'xyz',
 		}
 
-		const sigA = createSha256SignatureFromParams(a, secret)
-		const sigB = createSha256SignatureFromParams(b, secret)
+		const sigA = await createSha256SignatureFromParams(a, secret)
+		const sigB = await createSha256SignatureFromParams(b, secret)
 
 		expect(sigA).toBe(sigB)
 	})
 
-	it('should generate same signature for nested objects', () => {
+	it('should generate same signature for nested objects', async () => {
 		const params = {
 			title: {
 				en_US: 'Credit case',
@@ -38,26 +39,26 @@ describe('createSha256SignatureFromParams', () => {
 			},
 		}
 
-		const signature = createSha256SignatureFromParams(params, secret)
-		const signature2 = createSha256SignatureFromParams(params2, secret)
+		const signature = await createSha256SignatureFromParams(params, secret)
+		const signature2 = await createSha256SignatureFromParams(params2, secret)
 
 		expect(signature).toBe(signature2)
 	})
 
-	it('should include array values in signature', () => {
+	it('should include array values in signature', async () => {
 		const params = {
 			values: [3, 1, 2],
 		}
 
-		const sig1 = createSha256SignatureFromParams(params, secret)
-		const sig2 = createSha256SignatureFromParams({
+		const sig1 = await createSha256SignatureFromParams(params, secret)
+		const sig2 = await createSha256SignatureFromParams({
 			values: [1, 2, 3],
 		}, secret)
 
 		expect(sig1).toBe(sig2)
 	})
 
-	it('should ignore undefined values', () => {
+	it('should ignore undefined values', async () => {
 		const a = {
 			a: 1,
 			b: undefined,
@@ -67,62 +68,61 @@ describe('createSha256SignatureFromParams', () => {
 			a: 1,
 		}
 
-		const sigA = createSha256SignatureFromParams(a, secret)
-		const sigB = createSha256SignatureFromParams(b, secret)
+		const sigA = await createSha256SignatureFromParams(a, secret)
+		const sigB = await createSha256SignatureFromParams(b, secret)
 
 		expect(sigA).toBe(sigB)
 	})
 
-	it('should include null values in signature', () => {
+	it('should include null values in signature', async () => {
 		const params = {
 			a: null,
 			b: 1,
 		}
 
-		const signature = createSha256SignatureFromParams(params, secret)
+		const signature = await createSha256SignatureFromParams(params, secret)
 
-		expect(signature).toBeTypeOf('string')
-		expect(signature).toHaveLength(64)
+		expect(signature).toBe(createHash('sha256').update(`1null${secret}`).digest('hex'))
 	})
 
-	it('should produce different signatures for different secrets', () => {
+	it('should produce different signatures for different secrets', async () => {
 		const params = {
 			a: 1,
 			b: 2,
 		}
 
-		const sig1 = createSha256SignatureFromParams(params, 'secret1')
-		const sig2 = createSha256SignatureFromParams(params, 'secret2')
+		const sig1 = await createSha256SignatureFromParams(params, 'secret1')
+		const sig2 = await createSha256SignatureFromParams(params, 'secret2')
 
 		expect(sig1).not.toBe(sig2)
 	})
 
-	it('should work with primitive values only', () => {
+	it('should work with primitive values only', async () => {
 		const params = {
 			a: 42,
 			b: false,
 			c: 'test',
 		}
 
-		const signature = createSha256SignatureFromParams(params, secret)
+		const signature = await createSha256SignatureFromParams(params, secret)
 
 		expect(signature).toBeTypeOf('string')
 		expect(signature).toHaveLength(64)
 	})
 
-	it('should generate deterministic signature across multiple calls', () => {
+	it('should hash sorted Unicode values and the secret as UTF-8', async () => {
 		const params = {
 			title: {
 				en_US: 'Credit case',
-				ru_RU: 'Кредитный кейс',
+				ru_RU: 'Кредитный кейс 🔔',
 			},
 			price_user: 30,
 			price_service: 15,
 		}
 
-		const sig1 = createSha256SignatureFromParams(params, secret)
-		const sig2 = createSha256SignatureFromParams(params, secret)
+		const signature = await createSha256SignatureFromParams(params, 'секрет')
 
-		expect(sig1).toBe(sig2)
+		const expectedSignature = createHash('sha256').update('1530Credit caseКредитный кейс 🔔секрет').digest('hex')
+		expect(signature).toBe(expectedSignature)
 	})
 })

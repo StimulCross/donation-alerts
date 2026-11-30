@@ -1,13 +1,15 @@
-import { sha256 } from 'cross-sha256'
 import { flattenValues } from './flatten-values.js'
 
 /** @internal */
-export function createSha256SignatureFromParams(params: Record<PropertyKey, unknown>, secret: string): string {
+export async function createSha256SignatureFromParams(params: Record<PropertyKey, unknown>, secret: string): Promise<string> {
 	const sortedValuesString = Object.values(flattenValues(params))
 		.filter(v => v !== undefined)
 		.map(String)
 		.toSorted()
 		.join('')
 
-	return new sha256().update(sortedValuesString + secret).digest('hex')
+	const input = new TextEncoder().encode(sortedValuesString + secret)
+	const digest = await globalThis.crypto.subtle.digest('SHA-256', input)
+
+	return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }

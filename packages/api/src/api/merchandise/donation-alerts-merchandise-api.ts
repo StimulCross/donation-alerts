@@ -178,7 +178,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 	): Promise<DonationAlertsMerchandiseUser | null> {
 		const clientSecret = this._getClientSecret()
 		const params = { promocode }
-		const signature = createSha256SignatureFromParams(params, clientSecret)
+		const signature = await createSha256SignatureFromParams(params, clientSecret)
 
 		const response = await this._apiClient.callApi<
 			DonationAlertsResponseSingleData<DonationAlertsMerchandiseUserData | undefined> | undefined
@@ -232,7 +232,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 			end_at_ts: data.endTimestamp,
 		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret)
+		const signature = await createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -284,7 +284,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 			end_at_ts: data.endTimestamp,
 		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret)
+		const signature = await createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -337,7 +337,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 			end_at_ts: data.endTimestamp,
 		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret)
+		const signature = await createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<DonationAlertsResponseSingleData<DonationAlertsMerchandiseData>>(
 			user,
@@ -385,7 +385,7 @@ export class DonationAlertsMerchandiseApi extends BaseApi {
 			message: data.message,
 		}
 
-		const signature = createSha256SignatureFromParams(formData, clientSecret)
+		const signature = await createSha256SignatureFromParams(formData, clientSecret)
 
 		const response = await this._apiClient.callApi<
 			DonationAlertsResponseSingleData<DonationAlertsMerchandiseSaleData>

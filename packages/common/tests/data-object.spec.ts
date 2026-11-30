@@ -35,6 +35,20 @@ describe('getRawData', () => {
 		expect(originalData.b.c).toBe(2)
 	})
 
+	it('should preserve nested payload arrays and null values in the clone', () => {
+		const originalData = {
+			title: 'Title',
+			options: [{ text: 'First choice', votes: 0 }],
+			closed_at: null,
+		}
+
+		const clonedData = getRawData(new TestDataObject(originalData))
+
+		expect(clonedData).toEqual(originalData)
+		expect(clonedData.options).not.toBe(originalData.options)
+		expect(clonedData.options[0]).not.toBe(originalData.options[0])
+	})
+
 	it('should return a cloned copy with a different reference', () => {
 		const originalData = { x: 10, y: 20 }
 		const instance = new TestDataObject(originalData)

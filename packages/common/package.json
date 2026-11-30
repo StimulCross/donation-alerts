@@ -53,13 +53,8 @@
 		"check-types": "tsc --noEmit -p tsconfig.json",
 		"test": "vitest run --root ../.. packages/common/tests"
 	},
-	"dependencies": {
-		"klona": "^2.0.6",
-		"qs": "^6.17.1"
-	},
 	"devDependencies": {
 		"@donation-alerts/eslint-configs": "workspace:*",
-		"@donation-alerts/typescript-config": "workspace:*",
-		"@types/qs": "^6.15.1"
+		"@donation-alerts/typescript-config": "workspace:*"
 	}
 }
