@@ -3,7 +3,6 @@ packages:
   - libs/*
 allowBuilds:
   esbuild: true
-  nx: true
   protobufjs: true
   unrs-resolver: true
 minimumReleaseAgeExclude:
