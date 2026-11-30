@@ -40,15 +40,15 @@ export interface UserChannelEvents {
 	/**
 	 * A donation has been received.
 	 */
-	donation: DonationAlertsDonationEvent
+	'donation': DonationAlertsDonationEvent
 
 	/**
 	 * A donation goal has been updated.
 	 */
-	goalUpdate: DonationAlertsGoalUpdateEvent
+	'goal-update': DonationAlertsGoalUpdateEvent
 
 	/**
 	 * A poll has been updated.
 	 */
-	pollUpdate: DonationAlertsPollUpdateEvent
+	'poll-update': DonationAlertsPollUpdateEvent
 }

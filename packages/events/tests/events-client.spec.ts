@@ -284,11 +284,13 @@ describe('EventsClient subscriptions', () => {
 		const goal = vi.fn()
 		const poll = vi.fn()
 		const [goalListener, pollListener] = await Promise.all([
-			events.subscribe(USER_ID, 'goalUpdate', event => goal(event.toJSON())),
-			events.subscribe(USER_ID, 'pollUpdate', event => poll(event.toJSON())),
+			events.subscribe(USER_ID, 'goal-update', event => goal(event.toJSON())),
+			events.subscribe(USER_ID, 'poll-update', event => poll(event.toJSON())),
 		])
 		const [socket] = TestSocket.connections
+		expect(goalListener.event).toBe('goal-update')
 		expect(goalListener.channel).toBe(GOAL_CHANNEL)
+		expect(pollListener.event).toBe('poll-update')
 		expect(pollListener.channel).toBe(POLL_CHANNEL)
 
 		socket.publish(GOAL_CHANNEL, {

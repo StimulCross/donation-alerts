@@ -49,18 +49,18 @@ const userEventsClient = eventsClient.addUser(userId)
 
 ### Channel subscriptions
 
-Use `subscribe` with `donation`, `goalUpdate`, or `pollUpdate`. The client connects as needed. The promise resolves to an `EventSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
+Use `subscribe` with `donation`, `goal-update`, or `poll-update`. The client connects as needed. The promise resolves to an `EventSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
 
 ```ts
 const donations = await userEventsClient.subscribe('donation', event => {
 	console.log('New donation received', event)
 })
 
-const goals = await eventsClient.subscribe(userId, 'goalUpdate', event => {
+const goals = await eventsClient.subscribe(userId, 'goal-update', event => {
 	console.log('Goal updated', event)
 })
 
-const polls = await eventsClient.subscribe(userId, 'pollUpdate', event => {
+const polls = await eventsClient.subscribe(userId, 'poll-update', event => {
 	console.log('Poll updated', event)
 })
 

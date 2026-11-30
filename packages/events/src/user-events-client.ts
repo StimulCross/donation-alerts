@@ -65,15 +65,15 @@ type ChannelDefinitions = {
 }
 
 const CHANNEL_DEFINITIONS: ChannelDefinitions = {
-	donation: {
+	'donation': {
 		channel: '$alerts:donation',
 		mapEvent: data => new DonationAlertsDonationEvent(data as DonationAlertsDonationEventData),
 	},
-	goalUpdate: {
+	'goal-update': {
 		channel: '$goals:goal',
 		mapEvent: data => new DonationAlertsGoalUpdateEvent(data as DonationAlertsGoalUpdateEventData),
 	},
-	pollUpdate: {
+	'poll-update': {
 		channel: '$polls:poll',
 		mapEvent: data => new DonationAlertsPollUpdateEvent(data as DonationAlertsPollUpdateEventData),
 	},

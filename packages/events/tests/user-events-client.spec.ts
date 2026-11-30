@@ -132,7 +132,7 @@ describe('UserEventsClient', () => {
 		const donation = vi.fn()
 		const goal = vi.fn()
 		const subscription = await client.subscribe('donation', donation)
-		const pending = expect(client.subscribe('goalUpdate', goal)).rejects.toMatchObject({ name: 'ConnectionError' })
+		const pending = expect(client.subscribe('goal-update', goal)).rejects.toMatchObject({ name: 'ConnectionError' })
 		await vi.advanceTimersByTimeAsync(0)
 		expect(authorizations).toHaveBeenCalledTimes(2)
 		const [, signal] = authorizations.mock.calls[1]
@@ -512,7 +512,7 @@ describe('UserEventsClient', () => {
 
 	it('should reject a WebSocket subscription error and allow a retry without removing other listeners', async () => {
 		const goal = vi.fn()
-		await client.subscribe('goalUpdate', goal)
+		await client.subscribe('goal-update', goal)
 		const [socket] = TestSocket.connections
 		socket.shouldConfirmSubscriptions = false
 		const rejected = expect(client.subscribe('donation', vi.fn())).rejects.toThrow('channel rejected')
@@ -550,7 +550,7 @@ describe('UserEventsClient', () => {
 
 		const goal = vi.fn()
 		const donation = vi.fn()
-		await client.subscribe('goalUpdate', goal)
+		await client.subscribe('goal-update', goal)
 		const [socket] = TestSocket.connections
 
 		const pending = expect(client.subscribe('donation', donation)).rejects.toThrow(SubscriptionError)
@@ -583,7 +583,7 @@ describe('UserEventsClient', () => {
 
 	it('should restore valid channels from a batch after another channel was replaced', async () => {
 		const original = await client.subscribe('donation', vi.fn())
-		const goal = await client.subscribe('goalUpdate', vi.fn())
+		const goal = await client.subscribe('goal-update', vi.fn())
 		await client.disconnect()
 
 		const batch = Promise.withResolvers<Response>()
