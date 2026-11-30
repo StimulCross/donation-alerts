@@ -1,5 +1,5 @@
 import type { LoggerOptions } from '@stimulcross/logger'
-import type { AccessToken, AuthStorage, RefreshingAuthProviderConfig } from '../src/index.js'
+import type { AccessToken, AuthStorage, ListenerHandle, RefreshingAuthProviderConfig } from '../src/index.js'
 import { RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter'
 import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -354,13 +354,13 @@ describe('OAuth token flows', () => {
 			throw asyncError
 		})
 
-		const subscription = provider.on('refresh', notified)
+		const refreshHandle: ListenerHandle = provider.on('refresh', notified)
 
 		await expect(provider.refreshAccessTokenForUser(USER_ID)).resolves.toMatchObject({ accessToken: 'fresh-access' })
 		expect(notified).toHaveBeenCalledExactlyOnceWith(USER_ID, expect.objectContaining({ accessToken: 'fresh-access' }))
 		expect(loggerMock.error.mock.calls.map(([error]) => error)).toEqual([syncError, asyncError])
 
-		subscription()
+		refreshHandle.remove()
 		await provider.refreshAccessTokenForUser(USER_ID)
 		expect(notified).toHaveBeenCalledTimes(1)
 	})

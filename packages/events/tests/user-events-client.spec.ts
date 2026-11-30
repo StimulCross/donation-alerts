@@ -1,5 +1,6 @@
+import type { ChannelSubscription } from '../src/index.js'
 import { createLogger } from '@stimulcross/logger'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { ConnectionError, SubscriptionError, UserEventsClient } from '../src/index.js'
 import {
 	createTestApiClient,
@@ -132,6 +133,7 @@ describe('UserEventsClient', () => {
 		const donation = vi.fn()
 		const goal = vi.fn()
 		const subscription = await client.subscribe('donation', donation)
+		expectTypeOf(subscription).toEqualTypeOf<ChannelSubscription<'donation'>>()
 		const pending = expect(client.subscribe('goal-update', goal)).rejects.toMatchObject({ name: 'ConnectionError' })
 		await vi.advanceTimersByTimeAsync(0)
 		expect(authorizations).toHaveBeenCalledTimes(2)

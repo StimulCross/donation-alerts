@@ -9,7 +9,7 @@ import type {
 	SubscribePrivateResponse,
 	Subscription,
 } from 'centrifuge'
-import type { EventSubscription } from './event-subscription.js'
+import type { ChannelSubscription } from './channel-subscription.js'
 import type { DonationAlertsDonationEventData } from './events/donations/donation-alerts-donation-event.js'
 import type { DonationAlertsGoalUpdateEventData } from './events/goals/donation-alerts-goal-update-event.js'
 import type { DonationAlertsPollUpdateEventData } from './events/polls/donation-alerts-poll-update-event.js'
@@ -42,7 +42,7 @@ interface SubscriptionEntry {
 
 interface ChannelEntry {
 	transportSubscription: Subscription
-	subscriptions: Map<EventSubscription, SubscriptionEntry>
+	subscriptions: Map<ChannelSubscription, SubscriptionEntry>
 	isSubscribed: boolean
 	pendingConfirmation?: Promise<void>
 }
@@ -279,7 +279,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 	 * @param event Name of the remote event.
 	 * @param listener Callback invoked for each received event.
 	 *
-	 * @returns The {@link EventSubscription} once the channel is confirmed.
+	 * @returns The {@link ChannelSubscription} once the channel is confirmed.
 	 *
 	 * @throws {ClientDisposedError} If the client is disposed.
 	 * @throws {ConnectionError} If the connection cannot be established.
@@ -288,7 +288,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 	public async subscribe<K extends keyof UserChannelEvents>(
 		event: K,
 		listener: Listener<[event: UserChannelEvents[K]]>,
-	): Promise<EventSubscription<K>> {
+	): Promise<ChannelSubscription<K>> {
 		this._assertNotDisposed()
 
 		if (typeof listener !== 'function')
@@ -520,11 +520,11 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 		}
 	}
 
-	private _hasSubscription(channel: CentrifugoChannel, subscription: EventSubscription): boolean {
+	private _hasSubscription(channel: CentrifugoChannel, subscription: ChannelSubscription): boolean {
 		return this._channels.get(channel)?.subscriptions.has(subscription) ?? false
 	}
 
-	private _isSubscribed(channel: CentrifugoChannel, subscription: EventSubscription): boolean {
+	private _isSubscribed(channel: CentrifugoChannel, subscription: ChannelSubscription): boolean {
 		const entry = this._channels.get(channel)
 
 		return this.isConnected
@@ -533,7 +533,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 			&& entry.subscriptions.has(subscription)
 	}
 
-	private async _removeSubscription(channel: CentrifugoChannel, subscription: EventSubscription): Promise<void> {
+	private async _removeSubscription(channel: CentrifugoChannel, subscription: ChannelSubscription): Promise<void> {
 		const entry = this._channels.get(channel)
 
 		if (!entry?.subscriptions.delete(subscription) || entry.subscriptions.size > 0)
@@ -568,7 +568,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 		channel: CentrifugoChannel,
 		createEvent: (data: unknown) => T,
 		listener: Listener<[event: T]>,
-	): Promise<EventSubscription<K>> {
+	): Promise<ChannelSubscription<K>> {
 		const { signal } = this._connectionLifetime
 		await this._connect()
 		signal.throwIfAborted()
@@ -577,7 +577,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 
 		if (!entry) {
 			const channelState: Pick<ChannelEntry, 'subscriptions' | 'isSubscribed'> = {
-				subscriptions: new Map<EventSubscription, SubscriptionEntry>(),
+				subscriptions: new Map<ChannelSubscription, SubscriptionEntry>(),
 				isSubscribed: false,
 			}
 
@@ -626,7 +626,7 @@ export class UserEventsClient extends EventSource<UserEventsClientEvents> {
 		// eslint-disable-next-line ts/no-this-alias,unicorn/no-this-assignment
 		const self = this
 
-		const subscription: EventSubscription<K> = Object.freeze({
+		const subscription: ChannelSubscription<K> = Object.freeze({
 			userId: this._userId,
 			event,
 			channel: entry.transportSubscription.channel,

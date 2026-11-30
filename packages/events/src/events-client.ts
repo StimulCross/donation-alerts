@@ -1,7 +1,7 @@
 import type { ApiClient } from '@donation-alerts/api'
 import type { Listener, UserIdResolvable } from '@donation-alerts/common'
 import type { Logger, LoggerOptions } from '@stimulcross/logger'
-import type { EventSubscription } from './event-subscription.js'
+import type { ChannelSubscription } from './channel-subscription.js'
 import type { EventsClientEvents, UserChannelEvents } from './types/client-events.js'
 import { EventSource, extractUserId, ReadDocumentation } from '@donation-alerts/common/internal'
 import { createLogger } from '@stimulcross/logger'
@@ -170,7 +170,7 @@ export class EventsClient extends EventSource<EventsClientEvents> {
 	 * @param event Name of the remote event.
 	 * @param listener Callback invoked for each received event.
 	 *
-	 * @returns The {@link EventSubscription} once the channel is confirmed.
+	 * @returns The {@link ChannelSubscription} once the channel is confirmed.
 	 *
 	 * @throws {UserNotRegisteredError} If the user is not registered (the promise is rejected).
 	 * @throws {ClientDisposedError} If the client is disposed.
@@ -181,7 +181,7 @@ export class EventsClient extends EventSource<EventsClientEvents> {
 		user: UserIdResolvable,
 		event: K,
 		listener: Listener<[event: UserChannelEvents[K]]>,
-	): Promise<EventSubscription<K>> {
+	): Promise<ChannelSubscription<K>> {
 		return await this.requireUserClient(user).subscribe(event, listener)
 	}
 

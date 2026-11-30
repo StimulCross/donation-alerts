@@ -9,12 +9,17 @@
 export type Listener<TArgs extends unknown[]> = (...args: TArgs) => void | Promise<void>
 
 /**
- * Removes an individual listener registration.
- *
- * Repeated calls have no effect. Listener executions that have already
- * started are not cancelled.
+ * A handle to an individual local listener registration made with `on()`.
  */
-export type Unsubscribe = () => void
+export interface ListenerHandle {
+	/**
+	 * Removes this registration synchronously.
+	 *
+	 * Repeated calls have no effect. Listener executions that have already
+	 * started continue running.
+	 */
+	remove: () => void
+}
 
 /** @internal */
 export type EventMap<T> = {
@@ -34,12 +39,12 @@ export interface EmitterOptions {
 	onError: (error: unknown) => void
 }
 
-interface Registration<TArgs extends unknown[]> {
+interface ListenerEntry<TArgs extends unknown[]> {
 	listener: Listener<TArgs>
 }
 
 type ListenerRegistry<TEvents extends EventMap<TEvents>> = {
-	[K in keyof TEvents]?: Set<Registration<TEvents[K]>>
+	[K in keyof TEvents]?: Set<ListenerEntry<TEvents[K]>>
 }
 
 /** @internal */
@@ -61,21 +66,23 @@ export class Emitter<TEvents extends EventMap<TEvents>> {
 		this._onError = options.onError
 	}
 
-	public on<K extends keyof TEvents>(event: K, listener: Listener<TEvents[K]>): Unsubscribe {
+	public on<K extends keyof TEvents>(event: K, listener: Listener<TEvents[K]>): ListenerHandle {
 		if (typeof listener !== 'function')
 			throw new TypeError('Listener must be a function')
 
-		const entries = this._listeners[event] ??= new Set<Registration<TEvents[K]>>()
+		const entries = this._listeners[event] ??= new Set<ListenerEntry<TEvents[K]>>()
 		const entry = { listener }
 		entries.add(entry)
 
-		return () => {
-			if (!entries.delete(entry))
-				return
+		return {
+			remove: () => {
+				if (!entries.delete(entry))
+					return
 
-			if (entries.size === 0)
-				// eslint-disable-next-line ts/no-dynamic-delete
-				delete this._listeners[event]
+				if (entries.size === 0)
+					// eslint-disable-next-line ts/no-dynamic-delete
+					delete this._listeners[event]
+			},
 		}
 	}
 
@@ -85,7 +92,7 @@ export class Emitter<TEvents extends EventMap<TEvents>> {
 		if (!entries)
 			return
 
-		let match: Registration<TEvents[K]> | undefined
+		let match: ListenerEntry<TEvents[K]> | undefined
 
 		for (const entry of entries) {
 			if (entry.listener === listener)

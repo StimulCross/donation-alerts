@@ -1,4 +1,5 @@
-import type { EventMap, Listener, Unsubscribe } from '../src/utils/emitter.js'
+import type { Listener, ListenerHandle } from '../src/index.js'
+import type { EventMap } from '../src/utils/emitter.js'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { Emitter } from '../src/utils/emitter.js'
 
@@ -10,7 +11,7 @@ function createEmitter<TEvents extends EventMap<TEvents> = { event: [] }>() {
 }
 
 describe('Emitter', () => {
-	describe('subscriptions', () => {
+	describe('registrations', () => {
 		it('should start without listeners and emit safely', () => {
 			const { emitter, onError } = createEmitter()
 
@@ -23,16 +24,17 @@ describe('Emitter', () => {
 			const { emitter } = createEmitter()
 			const first = vi.fn()
 			const second = vi.fn()
-			const unsubscribeFirst = emitter.on('event', first)
-			const unsubscribeSecond = emitter.on('event', second)
+			const firstRegistration = emitter.on('event', first)
+			const secondRegistration = emitter.on('event', second)
 
+			expect(firstRegistration).toBeTypeOf('object')
 			expect(emitter.listenerCount('event')).toBe(2)
-			unsubscribeFirst()
+			firstRegistration.remove()
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(first).not.toHaveBeenCalled()
 			expect(second).toHaveBeenCalledTimes(1)
-			unsubscribeSecond()
+			secondRegistration.remove()
 			expect(emitter.listenerCount('event')).toBe(0)
 		})
 
@@ -45,37 +47,37 @@ describe('Emitter', () => {
 			expect(emitter.listenerCount('event')).toBe(2)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(2)
-			first()
+			first.remove()
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(3)
-			second()
+			second.remove()
 			expect(emitter.listenerCount('event')).toBe(0)
 		})
 
-		it('should not let an unsubscribed handle remove a later registration', () => {
+		it('should not let a removed registration affect a later registration', () => {
 			const { emitter } = createEmitter()
 			const listener = vi.fn()
 			const previous = emitter.on('event', listener)
-			previous()
+			previous.remove()
 			const current = emitter.on('event', listener)
 
-			previous()
+			previous.remove()
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(1)
-			current()
+			current.remove()
 			expect(emitter.listenerCount('event')).toBe(0)
 		})
 
-		it('should allow repeated unsubscription without affecting other listeners', () => {
+		it('should allow repeated removal without affecting other listeners', () => {
 			const { emitter } = createEmitter()
 			const listener = vi.fn()
-			const unsubscribe = emitter.on('event', vi.fn())
+			const registration = emitter.on('event', vi.fn())
 			emitter.on('event', listener)
 
-			unsubscribe()
-			unsubscribe()
+			registration.remove()
+			registration.remove()
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(1)
@@ -90,14 +92,14 @@ describe('Emitter', () => {
 			expect(onError).not.toHaveBeenCalled()
 		})
 
-		it('should keep subscriptions isolated between emitters', () => {
+		it('should keep registrations isolated between emitters', () => {
 			const { emitter: first } = createEmitter()
 			const { emitter: second } = createEmitter()
 			const listener = vi.fn()
-			const unsubscribe = first.on('event', listener)
+			const registration = first.on('event', listener)
 			second.on('event', listener)
 
-			unsubscribe()
+			registration.remove()
 			first.clear()
 			first.emit('event')
 			expect(listener).not.toHaveBeenCalled()
@@ -125,10 +127,10 @@ describe('Emitter', () => {
 
 			expect(emitter.off('event', listener)).toBeUndefined()
 			expect(emitter.listenerCount('event')).toBe(2)
-			last()
+			last.remove()
 			emitter.emit('event')
 			expect(calls).toEqual(['listener', 'other'])
-			first()
+			first.remove()
 			emitter.emit('event')
 			expect(calls).toEqual(['listener', 'other', 'other'])
 			expect(emitter.listenerCount('event')).toBe(1)
@@ -149,19 +151,19 @@ describe('Emitter', () => {
 			expect(emitter.listenerCount('other')).toBe(0)
 		})
 
-		it('should not let an unsubscribe function remove a new registration after off', () => {
+		it('should not let an old registration remove a new registration after off', () => {
 			const { emitter } = createEmitter()
 			const listener = vi.fn()
 			const previous = emitter.on('event', listener)
 
 			emitter.off('event', listener)
 			const current = emitter.on('event', listener)
-			previous()
+			previous.remove()
 
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(1)
-			current()
+			current.remove()
 			expect(emitter.listenerCount('event')).toBe(0)
 		})
 	})
@@ -187,11 +189,11 @@ describe('Emitter', () => {
 		it('should keep registrations of the same callback isolated between events', () => {
 			const { emitter } = createEmitter<{ first: [], second: [] }>()
 			const listener = vi.fn()
-			const unsubscribe = emitter.on('first', listener)
+			const registration = emitter.on('first', listener)
 			emitter.on('first', listener)
 			emitter.on('second', listener)
 
-			unsubscribe()
+			registration.remove()
 			emitter.off('first', listener)
 			emitter.emit('first')
 			expect(listener).not.toHaveBeenCalled()
@@ -208,9 +210,9 @@ describe('Emitter', () => {
 				const listener = vi.fn()
 
 				expect(() => emitter.emit(event)).not.toThrow()
-				const unsubscribe = emitter.on(event, listener)
+				const registration = emitter.on(event, listener)
 				emitter.emit(event)
-				unsubscribe()
+				registration.remove()
 				emitter.emit(event)
 
 				expect(listener).toHaveBeenCalledTimes(1)
@@ -260,14 +262,14 @@ describe('Emitter', () => {
 			expect(second).not.toHaveBeenCalled()
 		})
 
-		it('should invalidate old subscription handles after clearing', () => {
+		it('should invalidate old registration handles after clearing', () => {
 			const { emitter } = createEmitter()
 			const listener = vi.fn()
 			const previous = emitter.on('event', listener)
 			emitter.clear()
 			emitter.on('event', listener)
 
-			previous()
+			previous.remove()
 			expect(emitter.listenerCount('event')).toBe(1)
 			emitter.emit('event')
 			expect(listener).toHaveBeenCalledTimes(1)
@@ -285,7 +287,7 @@ describe('Emitter', () => {
 			emitter.emit('first')
 			expect(listener).not.toHaveBeenCalled()
 			emitter.on('first', listener)
-			previous()
+			previous.remove()
 			emitter.emit('first')
 			emitter.emit('second')
 
@@ -318,7 +320,7 @@ describe('Emitter', () => {
 			expect(emitter.listenerCount(symbol)).toBe(0)
 
 			emitter.on(symbol, third)
-			previous()
+			previous.remove()
 			emitter.emit(symbol)
 			expect(third).toHaveBeenCalledTimes(1)
 		})
@@ -347,7 +349,7 @@ describe('Emitter', () => {
 			expect(onError).not.toHaveBeenCalled()
 		})
 
-		it('should deliver each emission without consuming subscriptions', () => {
+		it('should deliver each emission without removing registrations', () => {
 			const { emitter } = createEmitter<{ event: [value: number] }>()
 			const listener = vi.fn()
 			emitter.on('event', listener)
@@ -386,14 +388,14 @@ describe('Emitter', () => {
 		})
 	})
 
-	describe('subscription changes during dispatch', () => {
+	describe('registration changes during dispatch', () => {
 		it('should skip a listener removed before its turn', () => {
 			const { emitter } = createEmitter()
 			const removed = vi.fn()
 			const remaining = vi.fn()
-			let unsubscribe: Unsubscribe
-			emitter.on('event', () => unsubscribe())
-			unsubscribe = emitter.on('event', removed)
+			let registration: ListenerHandle
+			emitter.on('event', () => registration.remove())
+			registration = emitter.on('event', removed)
 			emitter.on('event', remaining)
 
 			emitter.emit('event')
@@ -402,11 +404,11 @@ describe('Emitter', () => {
 			expect(remaining).toHaveBeenCalledTimes(1)
 		})
 
-		it('should allow a listener to unsubscribe itself', () => {
+		it('should allow a listener to remove its own registration', () => {
 			const { emitter } = createEmitter()
-			let unsubscribe: Unsubscribe
-			const listener = vi.fn(() => unsubscribe())
-			unsubscribe = emitter.on('event', listener)
+			let registration: ListenerHandle
+			const listener = vi.fn(() => registration.remove())
+			registration = emitter.on('event', listener)
 			const remaining = vi.fn()
 			emitter.on('event', remaining)
 
@@ -422,7 +424,7 @@ describe('Emitter', () => {
 			const { emitter } = createEmitter()
 			const added = vi.fn()
 			const first = emitter.on('event', () => {
-				first()
+				first.remove()
 				emitter.on('event', added)
 			})
 
@@ -432,21 +434,21 @@ describe('Emitter', () => {
 			expect(added).toHaveBeenCalledTimes(1)
 		})
 
-		it('should defer a listener that unsubscribes and registers itself again', () => {
+		it('should defer a listener that removes its registration and registers again', () => {
 			const { emitter } = createEmitter()
 			let count = 0
-			let unsubscribe: Unsubscribe
+			let registration: ListenerHandle
 
 			const listener = () => {
 				count++
 
 				if (count === 1) {
-					unsubscribe()
-					unsubscribe = emitter.on('event', listener)
+					registration.remove()
+					registration = emitter.on('event', listener)
 				}
 			}
 
-			unsubscribe = emitter.on('event', listener)
+			registration = emitter.on('event', listener)
 
 			emitter.emit('event')
 			expect(count).toBe(1)
@@ -457,10 +459,10 @@ describe('Emitter', () => {
 		it('should skip a removed registration even if its callback is registered again', () => {
 			const { emitter } = createEmitter()
 			const listener = vi.fn()
-			let previous: Unsubscribe
+			let previous: ListenerHandle
 			const first = emitter.on('event', () => {
-				first()
-				previous()
+				first.remove()
+				previous.remove()
 				emitter.on('event', listener)
 			})
 			previous = emitter.on('event', listener)
@@ -626,7 +628,7 @@ describe('Emitter', () => {
 			expect(onError).not.toHaveBeenCalled()
 		})
 
-		it('should not cancel work already started when a subscription is removed', async () => {
+		it('should not cancel work already started when a registration is removed', async () => {
 			const { emitter, onError } = createEmitter()
 
 			let release = () => {}
@@ -639,10 +641,10 @@ describe('Emitter', () => {
 				completed()
 			})
 			const listener = vi.fn(async () => await work)
-			const unsubscribe = emitter.on('event', listener)
+			const registration = emitter.on('event', listener)
 
 			emitter.emit('event')
-			unsubscribe()
+			registration.remove()
 			emitter.emit('event')
 			release()
 			await work
@@ -818,7 +820,7 @@ describe('Emitter', () => {
 			variadic: [first: number, ...rest: string[]]
 		}
 
-		it('should expose event-specific argument tuples and the unsubscribe contract', () => {
+		it('should expose event-specific argument tuples and the listener registration contract', () => {
 			const { emitter } = createEmitter<Events>()
 
 			type Args = Events['message']
@@ -830,20 +832,20 @@ describe('Emitter', () => {
 			expectTypeOf<Parameters<typeof emitter.emit>>().toEqualTypeOf<Emission>()
 			expectTypeOf<Parameters<typeof emitter.on<'message'>>>().toEqualTypeOf<[event: 'message', listener: Listener<Args>]>()
 			expectTypeOf<Parameters<typeof emitter.off<'message'>>>().toEqualTypeOf<[event: 'message', listener: Listener<Args>]>()
-			expectTypeOf<ReturnType<typeof emitter.on>>().toEqualTypeOf<Unsubscribe>()
-			expectTypeOf<Unsubscribe>().toEqualTypeOf<() => void>()
+			expectTypeOf<ReturnType<typeof emitter.on>>().toEqualTypeOf<ListenerHandle>()
+			expectTypeOf<ListenerHandle>().toEqualTypeOf<{ remove: () => void }>()
 			expectTypeOf<ReturnType<typeof emitter.off>>().toEqualTypeOf<void>()
 			expectTypeOf<ReturnType<typeof emitter.emit>>().toEqualTypeOf<void>()
 			expectTypeOf<ReturnType<Listener<Args>>>().toEqualTypeOf<void | Promise<void>>()
 
-			const unsubscribe = emitter.on('message', (id, reason, reconnect) => {
+			const registration = emitter.on('message', (id, reason, reconnect) => {
 				expectTypeOf(id).toEqualTypeOf<number>()
 				expectTypeOf(reason).toEqualTypeOf<string>()
 				expectTypeOf(reconnect).toEqualTypeOf<boolean>()
 			})
 
 			emitter.emit('message', 1, 'timeout', true)
-			unsubscribe()
+			registration.remove()
 		})
 
 		it('should reject invalid event names, argument tuples and listeners at compile time', () => {

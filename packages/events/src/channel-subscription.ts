@@ -1,9 +1,9 @@
 import type { UserChannelEvents } from './types/client-events.js'
 
 /**
- * A handle to an active remote event subscription.
+ * A subscription to a remote event channel.
  */
-export interface EventSubscription<K extends keyof UserChannelEvents = keyof UserChannelEvents> {
+export interface ChannelSubscription<K extends keyof UserChannelEvents = keyof UserChannelEvents> {
 	/**
 	 * ID of the user that owns the subscription.
 	 */

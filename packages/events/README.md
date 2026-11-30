@@ -49,18 +49,24 @@ const userEventsClient = eventsClient.addUser(userId)
 
 ### Channel subscriptions
 
-Use `subscribe` with `donation`, `goal-update`, or `poll-update`. The client connects as needed. The promise resolves to an `EventSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
+Use `subscribe` with `donation`, `goal-update`, or `poll-update`. The client connects as needed. The promise resolves to a `ChannelSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
 
 ```ts
-const donations = await userEventsClient.subscribe('donation', event => {
+import type {
+	DonationAlertsDonationEvent,
+	DonationAlertsGoalUpdateEvent,
+	DonationAlertsPollUpdateEvent,
+} from '@donation-alerts/events'
+
+const donations = await userEventsClient.subscribe('donation', (event: DonationAlertsDonationEvent) => {
 	console.log('New donation received', event)
 })
 
-const goals = await eventsClient.subscribe(userId, 'goal-update', event => {
+const goals = await eventsClient.subscribe(userId, 'goal-update', (event: DonationAlertsGoalUpdateEvent) => {
 	console.log('Goal updated', event)
 })
 
-const polls = await eventsClient.subscribe(userId, 'poll-update', event => {
+const polls = await eventsClient.subscribe(userId, 'poll-update', (event: DonationAlertsPollUpdateEvent) => {
 	console.log('Poll updated', event)
 })
 
@@ -81,18 +87,18 @@ Use `getUserClient(userId)` for an optional lookup or `requireUserClient(userId)
 
 ### Connection events
 
-Register local connection listeners with `on`. Call the returned function to remove that registration. You can also remove the most recent registration of a callback with `off(event, callback)`.
+Register local connection listeners with `on()`. It returns a `ListenerHandle` whose `remove()` method removes that registration synchronously. You can also remove the most recent registration of a callback with `off(event, callback)`.
 
 ```ts
-const stopListening = eventsClient.on('connect', userId => {
+const connectListener = eventsClient.on('connect', (userId: number) => {
 	console.log(`User ${userId} connected`)
 })
 
-userEventsClient.on('disconnect', (reason, willReconnect) => {
+userEventsClient.on('disconnect', (reason: string, willReconnect: boolean) => {
 	console.log('Disconnected', reason, willReconnect)
 })
 
-stopListening()
+connectListener.remove()
 ```
 
 The multi-user `disconnect` event includes the user ID before the reason and reconnect flag. The single-user `connect` event takes no arguments. The client logs listener exceptions and rejected promises and continues dispatching.

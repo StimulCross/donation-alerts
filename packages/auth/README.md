@@ -245,12 +245,15 @@ The provider schedules OAuth code exchanges, token refreshes and user profile lo
 The provider emits `refresh` after storing a refreshed access token or a token obtained by exchanging an authorization code.
 
 ```ts
-const unsubscribe = authProvider.on('refresh', (userId, token) => {
+const refreshListener = authProvider.on('refresh', (userId, token) => {
 	console.log(`Stored token for user ${userId} at ${token.obtainmentTimestamp}`)
 })
+
+// During cleanup
+refreshListener.remove()
 ```
 
-Call `unsubscribe()` to remove the refresh listener. The provider releases the user lock before invoking listeners. It logs listener exceptions and rejected promises.
+`on()` returns a `ListenerHandle`. Call its `remove()` method to remove that registration synchronously. You can also remove the most recent registration of a callback with `off('refresh', callback)`. The provider releases the user lock before invoking listeners. It logs listener exceptions and rejected promises.
 
 For a complete list of available methods and properties, please refer to the [StaticAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.StaticAuthProvider.html) and [RefreshingAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.RefreshingAuthProvider.html) documentation.
 

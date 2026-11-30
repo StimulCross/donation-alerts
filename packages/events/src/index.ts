@@ -1,5 +1,5 @@
+export { type ChannelSubscription } from './channel-subscription.js'
 export * from './errors/index.js'
-export { type EventSubscription } from './event-subscription.js'
 export { EventsClient, type EventsClientOptions } from './events-client.js'
 export {
 	DonationAlertsDonationEvent,
@@ -29,7 +29,7 @@ export { type DisconnectOptions, UserEventsClient } from './user-events-client.j
 export {
 	getRawData,
 	type Listener,
-	type Unsubscribe,
+	type ListenerHandle,
 	type UserIdResolvable,
 	type UserIdResolvableType,
 } from '@donation-alerts/common'

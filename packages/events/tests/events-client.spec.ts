@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ChannelSubscription, ListenerHandle } from '../src/index.js'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { ClientDisposedError, EventsClient, UserAlreadyRegisteredError, UserNotRegisteredError } from '../src/index.js'
 import {
 	createTestApiClient,
@@ -61,24 +62,28 @@ describe('EventsClient subscriptions', () => {
 		const disconnected = vi.fn()
 		const userConnected = vi.fn()
 		const userDisconnected = vi.fn()
+		const removedUserListener = vi.fn()
 
 		events.on('connect', () => {
 			throw new Error('connection listener failed')
 		})
 
-		const subscription = events.on('connect', connected)
+		const connectHandle: ListenerHandle = events.on('connect', connected)
 		events.on('disconnect', disconnected)
 		client.on('connect', userConnected)
 		client.on('disconnect', userDisconnected)
+		const userRegistration: ListenerHandle = client.on('disconnect', removedUserListener)
 
 		try {
 			await client.connect()
 			expect(connected).toHaveBeenCalledExactlyOnceWith(USER_ID)
 			expect(userConnected).toHaveBeenCalledExactlyOnceWith()
 
+			userRegistration.remove()
 			await events.removeUser(USER_ID)
 			expect(disconnected).toHaveBeenCalledExactlyOnceWith(USER_ID, expect.any(String), false)
 			expect(userDisconnected).toHaveBeenCalledExactlyOnceWith(expect.any(String), false)
+			expect(removedUserListener).not.toHaveBeenCalled()
 
 			expect(client.isDisposed).toBe(true)
 			await expect(client.connect()).rejects.toThrow(ClientDisposedError)
@@ -91,7 +96,7 @@ describe('EventsClient subscriptions', () => {
 			expect(userConnected).toHaveBeenCalledTimes(1)
 			expect(userDisconnected).toHaveBeenCalledTimes(1)
 
-			subscription()
+			connectHandle.remove()
 			await events.addUser(USER_ID).connect()
 			expect(connected).toHaveBeenCalledTimes(1)
 		}
@@ -215,6 +220,7 @@ describe('EventsClient subscriptions', () => {
 
 		isAuthorized = true
 		const listener = await events.subscribe(USER_ID, 'donation', vi.fn())
+		expectTypeOf(listener).toEqualTypeOf<ChannelSubscription<'donation'>>()
 		expect(listener.channel).toBe(DONATION_CHANNEL)
 		expect(events.requireUserClient(USER_ID).isConnected).toBe(true)
 	})
