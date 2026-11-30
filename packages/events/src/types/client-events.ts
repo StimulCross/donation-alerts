@@ -15,7 +15,7 @@ export type EventsClientEvents = DefineEvents<{
 	/**
 	 * A user's connection has been closed, with the reason and reconnect intention.
 	 */
-	disconnect: [userId: number, reason: string, reconnect: boolean]
+	disconnect: [userId: number, reason: string, willReconnect: boolean]
 }>
 
 /**
@@ -30,7 +30,7 @@ export type UserEventsClientEvents = DefineEvents<{
 	/**
 	 * The connection has been closed, with the reason and reconnect intention.
 	 */
-	disconnect: [reason: string, reconnect: boolean]
+	disconnect: [reason: string, willReconnect: boolean]
 }>
 
 /**
