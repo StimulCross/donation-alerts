@@ -2,7 +2,7 @@
 	"name": "@donation-alerts/events",
 	"type": "module",
 	"version": "5.0.0-next.2",
-	"packageManager": "pnpm@12.16.1",
+	"packageManager": "pnpm@12.23.0",
 	"description": "Listen to various Donation Alerts events.",
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",

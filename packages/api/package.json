@@ -2,7 +2,7 @@
 	"name": "@donation-alerts/api",
 	"type": "module",
 	"version": "5.0.0-next.2",
-	"packageManager": "pnpm@12.16.1",
+	"packageManager": "pnpm@12.23.0",
 	"description": "Interact with Donation Alerts API.",
 	"author": "StimulCross <stimulcross@gmail.com>",
 	"license": "MIT",
