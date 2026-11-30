@@ -83,51 +83,6 @@ export class DonationAlertsDonationsApi extends BaseApi {
 	}
 
 	/**
-	 * @deprecated
-	 * Use {@link createDonationsPaginator} instead.
-	 *
-	 * Fetching all donations at once is generally a bad idea.
-	 * Prefer using a paginator to request pages sequentially
-	 * and process them as they are received.
-	 *
-	 * If you absolutely must retrieve all donations in a single request,
-	 * use {@link DonationAlertsApiPaginator#getAll}.
-	 *
-	 *
-	 * Fetches **all** donations associated with the specified user.
-	 *
-	 * @remarks
-	 * Requires the `oauth-donation-index` scope.
-	 *
-	 * This method retrieves all donation data for a user and may take longer to execute, especially
-	 * for users with a large volume of donations. For better performance with large datasets, consider
-	 * using the {@link DonationAlertsDonationsApi#createDonationsPaginator} method to fetch data in chunks.
-	 *
-	 * @param user The ID of the user to fetch all donations for.
-	 * @param requestOptions Additional request options, such as fetch options and rate limiting,
-	 * that can be used to control the request rate.
-	 *
-	 * @returns A promise that resolves to an array of {@link DonationAlertsDonation} objects.
-	 *
-	 * @throws {@link api-call!HttpError | HttpError} if the API response returns a non-200 status code.
-	 * @throws {@link auth!UnregisteredUserError | UnregisteredUserError} if the user is not registered in the authentication provider.
-	 * @throws {@link auth!MissingScopeError | MissingScopeError} if the access token lacks the `oauth-donation-index` scope.
-	 * @throws {@link RateLimitError} If the Donation Alerts API rate limit is exceeded.
-	 *
-	 * @example
-	 * ```ts
-	 * const allDonations = await apiClient.donations.getAllDonations(userId);
-	 * console.log(`Retrieved ${allDonations.length} donations.`);
-	 * ```
-	 */
-	public async getAllDonations(
-		user: UserIdResolvable,
-		requestOptions?: DonationAlertsApiRequestOptions,
-	): Promise<DonationAlertsDonation[]> {
-		return await this.createDonationsPaginator(user, requestOptions).getAll()
-	}
-
-	/**
 	 * Creates a paginator for fetching donation data.
 	 *
 	 * The paginator provides flexibility by allowing you to fetch donation data page-by-page.

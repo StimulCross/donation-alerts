@@ -592,7 +592,7 @@ describe('ApiClient requests', () => {
 			pages.push(page)
 
 		expect(pages).toEqual([])
-		await expect(api.donations.getAllDonations(USER_ID)).resolves.toEqual([])
+		await expect(paginator.getAll()).resolves.toEqual([])
 		expect(fetch).toHaveBeenCalledTimes(3)
 	})
 })
