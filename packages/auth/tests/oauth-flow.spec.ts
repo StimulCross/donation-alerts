@@ -1,5 +1,5 @@
 import type { LoggerOptions } from '@stimulcross/logger'
-import type { AccessToken, AuthStorage, ListenerHandle, RefreshingAuthProviderConfig } from '../src/index.js'
+import type { AccessToken, AuthStorage, ListenerHandle, RefreshingAuthProviderOptions } from '../src/index.js'
 import { RateLimitError, RateLimitErrorCode } from '@stimulcross/rate-limiter'
 import { TokenBucketLimiter } from '@stimulcross/rate-limiter/token-bucket'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -22,12 +22,12 @@ vi.mock('@stimulcross/logger', async importOriginal => {
 
 const USER_ID = 123
 const SCOPES = ['oauth-user-show', 'oauth-donation-index']
-const CONFIG = {
+const OPTIONS = {
 	clientId: 'client-id',
 	clientSecret: 'client-secret',
 	redirectUri: 'https://example.test/oauth',
 	rateLimiter: { run: async task => await task(), clear: async () => {} },
-} satisfies RefreshingAuthProviderConfig
+} satisfies RefreshingAuthProviderOptions
 const EXPIRED_TOKEN: AccessToken = {
 	accessToken: 'expired',
 	refreshToken: 'original-refresh',
@@ -69,9 +69,9 @@ describe('OAuth token flows', () => {
 
 				expect(Object.fromEntries(new URLSearchParams(await request.text()))).toEqual({
 					grant_type: 'authorization_code',
-					client_id: CONFIG.clientId,
-					client_secret: CONFIG.clientSecret,
-					redirect_uri: CONFIG.redirectUri,
+					client_id: OPTIONS.clientId,
+					client_secret: OPTIONS.clientSecret,
+					redirect_uri: OPTIONS.redirectUri,
 					code: 'code + &',
 				})
 
@@ -85,7 +85,7 @@ describe('OAuth token flows', () => {
 		})
 		vi.stubGlobal('fetch', fetch)
 
-		const provider = new RefreshingAuthProvider({ ...CONFIG, rateLimiter: undefined })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, rateLimiter: undefined })
 		const registration = provider.addUserForCode('code + &', SCOPES)
 		await vi.advanceTimersByTimeAsync(0)
 		expect(fetch).toHaveBeenCalledTimes(1)
@@ -107,7 +107,7 @@ describe('OAuth token flows', () => {
 			return Response.json({ access_token: 'fresh-access', expires_in: 3600 })
 		})
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider({ ...CONFIG, rateLimiter })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, rateLimiter })
 
 		try {
 			const registration = provider.addUserForToken(EXPIRED_TOKEN)
@@ -128,7 +128,7 @@ describe('OAuth token flows', () => {
 			return Response.json({ access_token: 'access', expires_in: 3600 })
 		})
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider(CONFIG)
+		const provider = new RefreshingAuthProvider(OPTIONS)
 		const onRefresh = vi.fn()
 		provider.on('refresh', onRefresh)
 
@@ -140,7 +140,7 @@ describe('OAuth token flows', () => {
 	it('should require a redirect URI before starting the code exchange', async () => {
 		const fetch = vi.fn()
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider({ clientId: CONFIG.clientId, clientSecret: CONFIG.clientSecret })
+		const provider = new RefreshingAuthProvider({ clientId: OPTIONS.clientId, clientSecret: OPTIONS.clientSecret })
 
 		await expect(provider.addUserForCode('code', SCOPES)).rejects.toThrow('redirectUri')
 		expect(fetch).not.toHaveBeenCalled()
@@ -164,7 +164,7 @@ describe('OAuth token flows', () => {
 			})
 		})
 
-		const provider = new RefreshingAuthProvider(CONFIG)
+		const provider = new RefreshingAuthProvider(OPTIONS)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 
 		await expect(provider.getAccessTokenForUser(USER_ID)).resolves.toMatchObject({ refreshToken: 'original-refresh' })
@@ -186,7 +186,7 @@ describe('OAuth token flows', () => {
 			return await response.promise
 		})
 
-		const provider = new RefreshingAuthProvider({ ...CONFIG, storage })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, storage })
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 
 		const refresh = provider.getAccessTokenForUser(USER_ID)
@@ -215,7 +215,7 @@ describe('OAuth token flows', () => {
 			return Response.json({ data: { id: USER_ID } })
 		})
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider({ ...CONFIG, scopes: [SCOPES[0]] })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, scopes: [SCOPES[0]] })
 		const onRefresh = vi.fn()
 		provider.on('refresh', onRefresh)
 
@@ -243,7 +243,7 @@ describe('OAuth token flows', () => {
 				return Response.json({ access_token: 'recovered', refresh_token: 'rotated', expires_in: 3600 })
 			})
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider({ ...CONFIG, storage: createStorageWithoutLocks() })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, storage: createStorageWithoutLocks() })
 		const onRefresh = vi.fn()
 		provider.on('refresh', onRefresh)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
@@ -271,7 +271,7 @@ describe('OAuth token flows', () => {
 			return await response.promise
 		})
 		vi.stubGlobal('fetch', fetch)
-		const provider = new RefreshingAuthProvider({ ...CONFIG, storage: createStorageWithoutLocks() })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, storage: createStorageWithoutLocks() })
 		const onRefresh = vi.fn()
 		provider.on('refresh', onRefresh)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
@@ -295,7 +295,7 @@ describe('OAuth token flows', () => {
 		const fetch = vi.fn(() => Response.json({ access_token: 'fresh-access', expires_in: 3600 }))
 		vi.stubGlobal('fetch', fetch)
 		const storage = createStorageWithoutLocks()
-		const provider = new RefreshingAuthProvider({ ...CONFIG, storage })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, storage })
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 
 		await expect(provider.getAccessTokenForUser(USER_ID, ['missing-scope'])).rejects.toBeInstanceOf(MissingScopeError)
@@ -306,14 +306,14 @@ describe('OAuth token flows', () => {
 	it.each(['acquireLock', 'releaseLock'] as const)('should reject storage with only %s', hook => {
 		const storage = { ...createStorageWithoutLocks(), [hook]: async () => {} }
 
-		expect(() => new RefreshingAuthProvider({ ...CONFIG, storage })).toThrow('acquireLock and releaseLock')
+		expect(() => new RefreshingAuthProvider({ ...OPTIONS, storage })).toThrow('acquireLock and releaseLock')
 	})
 
 	it('should release the storage lock on failure and before notifying refresh listeners', async () => {
 		const acquireLock = vi.fn(async () => {})
 		const releaseLock = vi.fn(async () => {})
 		const storage = { ...createStorageWithoutLocks(), acquireLock, releaseLock }
-		const provider = new RefreshingAuthProvider({ ...CONFIG, storage })
+		const provider = new RefreshingAuthProvider({ ...OPTIONS, storage })
 		const fetch = vi.fn()
 			.mockResolvedValueOnce(new Response(null, { status: 503 }))
 			.mockResolvedValueOnce(Response.json({ access_token: 'fresh-access', expires_in: 3600 }))
@@ -340,7 +340,7 @@ describe('OAuth token flows', () => {
 
 	it('should complete a refresh and notify other subscribers when refresh listeners fail', async () => {
 		vi.stubGlobal('fetch', () => Response.json({ access_token: 'fresh-access', expires_in: 3600 }))
-		const provider = new RefreshingAuthProvider(CONFIG)
+		const provider = new RefreshingAuthProvider(OPTIONS)
 		await provider.addUser(USER_ID, EXPIRED_TOKEN)
 		const syncError = new Error('synchronous listener failed')
 		const asyncError = new Error('asynchronous listener failed')
@@ -366,7 +366,7 @@ describe('OAuth token flows', () => {
 	})
 
 	it('should report an invalid imported token without a user ID in the message', async () => {
-		const provider = new RefreshingAuthProvider(CONFIG)
+		const provider = new RefreshingAuthProvider(OPTIONS)
 
 		await expect(provider.addUserForToken({ ...EXPIRED_TOKEN, accessToken: '' })).rejects.toMatchObject({
 			message: 'The access token is invalid. Make sure it\'s a non-empty string.',

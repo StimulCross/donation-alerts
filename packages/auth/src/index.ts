@@ -4,7 +4,7 @@ export { UnregisteredUserError } from './errors/unregistered-user.error.js'
 export { type AccessToken, type AccessTokenWithUserId } from './interfaces/access-token.js'
 export { type AuthProvider } from './interfaces/auth-provider.js'
 export { type AuthStorage } from './interfaces/auth-storage.js'
-export { RefreshingAuthProvider, type RefreshingAuthProviderConfig, type RefreshingAuthProviderEvents } from './providers/refreshing-auth-provider.js'
+export { RefreshingAuthProvider, type RefreshingAuthProviderEvents, type RefreshingAuthProviderOptions } from './providers/refreshing-auth-provider.js'
 export { StaticAuthProvider } from './providers/static-auth-provider.js'
 export {
 	getAccessToken,

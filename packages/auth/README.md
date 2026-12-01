@@ -112,7 +112,7 @@ The method returns an [AccessTokenWithUserId](https://stimulcross.github.io/dona
 
 Unlike the [StaticAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.StaticAuthProvider.html), the [RefreshingAuthProvider](https://stimulcross.github.io/donation-alerts/classes/auth.RefreshingAuthProvider.html) can automatically refresh user tokens when needed.
 
-To instantiate a `RefreshingAuthProvider`, configure it with a [RefreshingAuthProviderConfig](https://stimulcross.github.io/donation-alerts/interfaces/auth.RefreshingAuthProviderConfig.html):
+To instantiate a `RefreshingAuthProvider`, configure it with a [RefreshingAuthProviderOptions](https://stimulcross.github.io/donation-alerts/interfaces/auth.RefreshingAuthProviderOptions.html):
 
 - **clientId** – Your Donation Alerts application's client ID.
 - **clientSecret** – Your Donation Alerts application's client secret.

@@ -35,7 +35,7 @@ export interface ApiClientOptions {
 	 * The default token bucket admits up to 0.95 starts per second with a capacity of one token.
 	 * It queues up to 20 waiting calls for up to 25 seconds and schedules them with weighted priorities.
 	 * It covers calls of type `api` and `auth`. Pass the same limiter to
-	 * {@link auth!RefreshingAuthProviderConfig.rateLimiter | RefreshingAuthProviderConfig.rateLimiter}
+	 * {@link auth!RefreshingAuthProviderOptions.rateLimiter | RefreshingAuthProviderOptions.rateLimiter}
 	 * to share the request budget with the authentication provider.
 	 *
 	 * If you need to customize the rate limiter, you can provide your own implementation or use any implementation

@@ -27,9 +27,9 @@ export type RefreshingAuthProviderEvents = DefineEvents<{
 }>
 
 /**
- * Configuration for {@link RefreshingAuthProvider}.
+ * Configuration options for {@link RefreshingAuthProvider}.
  */
-export interface RefreshingAuthProviderConfig {
+export interface RefreshingAuthProviderOptions {
 	/**
 	 * The Donation Alerts client ID.
 	 */
@@ -87,7 +87,7 @@ export interface RefreshingAuthProviderConfig {
 @ReadDocumentation('auth')
 export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEvents> implements AuthProvider {
 	private readonly _logger: Logger = createLogger('RefreshingAuthProvider')
-	private readonly _config: RefreshingAuthProviderConfig
+	private readonly _options: RefreshingAuthProviderOptions
 	private readonly _storage: AuthStorage
 	private readonly _rateLimiter: RateLimiter
 	private readonly _pendingUserOperations = new Map<number, Promise<void>>()
@@ -95,16 +95,16 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	/**
 	 * Creates a new instance of the `RefreshingAuthProvider`.
 	 *
-	 * @param config The configuration object that defines client credentials and settings.
+	 * @param options The options object that defines client credentials and settings.
 	 */
-	constructor(config: RefreshingAuthProviderConfig) {
+	constructor(options: RefreshingAuthProviderOptions) {
 		super({ onError: error => this._logger.error(error) })
 
-		if (!config.clientId || !config.clientSecret)
+		if (!options.clientId || !options.clientSecret)
 			throw new Error('Donation Alerts client ID and secret are required to create a RefreshingAuthProvider')
 
-		this._config = config
-		this._storage = config.storage ?? new MemoryAuthStorageAdapter()
+		this._options = options
+		this._storage = options.storage ?? new MemoryAuthStorageAdapter()
 
 		const hasAcquireLock = typeof this._storage.acquireLock === 'function'
 		const hasReleaseLock = typeof this._storage.releaseLock === 'function'
@@ -112,7 +112,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		if (hasAcquireLock !== hasReleaseLock)
 			throw new Error('Auth storage must implement acquireLock and releaseLock together')
 
-		this._rateLimiter = config.rateLimiter ?? new TokenBucketLimiter({
+		this._rateLimiter = options.rateLimiter ?? new TokenBucketLimiter({
 			limitOptions: { capacity: 1, refillRate: 0.95 },
 			queue: { capacity: 20, maxWaitMs: 25_000 },
 			limitBehavior: 'enqueue',
@@ -124,14 +124,14 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	 * The application's Donation Alerts client ID.
 	 */
 	public get clientId(): string {
-		return this._config.clientId
+		return this._options.clientId
 	}
 
 	/**
 	 * The application's Donation Alerts client secret.
 	 */
 	public get clientSecret(): string {
-		return this._config.clientSecret
+		return this._options.clientSecret
 	}
 
 	/**
@@ -158,7 +158,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		this._validateToken(token, userId)
 
 		if (token.scopes)
-			compareScopes(token.scopes, this._config.scopes, userId)
+			compareScopes(token.scopes, this._options.scopes, userId)
 
 		await this._withUserLock(userId, async () => await this._storeToken(userId, token))
 
@@ -179,7 +179,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 		let isTokenRefreshed = false
 
 		if (isAccessTokenExpired(accessToken)) {
-			accessToken = await this._refreshToken(token.refreshToken, token.scopes ?? this._config.scopes)
+			accessToken = await this._refreshToken(token.refreshToken, token.scopes ?? this._options.scopes)
 
 			accessToken.scopes = token.scopes
 			isTokenRefreshed = true
@@ -199,7 +199,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	 * Exchanges a grant authorization code for an access token and registers the user in this auth provider.
 	 *
 	 * @remarks
-	 * The `redirectUri` option must be specified in {@link RefreshingAuthProviderConfig} to complete
+	 * The `redirectUri` option must be specified in {@link RefreshingAuthProviderOptions} to complete
 	 * this flow successfully.
 	 *
 	 * @param code The authorization code.
@@ -207,7 +207,7 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	 * against the scopes specified in the constructor.
 	 */
 	public async addUserForCode(code: string, scopes?: string[]): Promise<AccessTokenWithUserId> {
-		const { clientId, clientSecret, redirectUri } = this._config
+		const { clientId, clientSecret, redirectUri } = this._options
 
 		if (!redirectUri)
 			throw new Error('Exchanging authorization code requires "redirectUri" option to be specified')
@@ -380,8 +380,8 @@ export class RefreshingAuthProvider extends EventSource<RefreshingAuthProviderEv
 	private async _refreshToken(refreshToken: string, scopes?: string[]): Promise<AccessToken> {
 		return await this._rateLimiter.run(
 			async () => await refreshAccessToken(
-				this._config.clientId,
-				this._config.clientSecret,
+				this._options.clientId,
+				this._options.clientSecret,
 				refreshToken,
 				scopes,
 			),
