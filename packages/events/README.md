@@ -49,6 +49,8 @@ const userEventsClient = eventsClient.addUser(userId)
 
 ### Channel subscriptions
 
+On `EventsClient`, `subscribe(userId, event, listener)` creates and registers a `UserEventsClient` on demand. The user must already have credentials in the auth provider. The user client stays registered even if the subscription fails.
+
 Use `subscribe` with `donation`, `goal-update`, or `poll-update`. The client connects as needed. The promise resolves to a `ChannelSubscription` when the server confirms the channel. Publications may arrive before the promise resolves.
 
 ```ts

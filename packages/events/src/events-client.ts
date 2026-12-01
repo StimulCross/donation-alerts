@@ -161,10 +161,11 @@ export class EventsClient extends EventSource<EventsClientEvents> {
 	}
 
 	/**
-	 * Subscribes to a remote Donation Alerts event for a registered user.
+	 * Subscribes to a remote Donation Alerts event, registering the user with this client if needed.
 	 *
-	 * The subscription is managed by the corresponding {@link UserEventsClient}.
-	 * Publications may arrive before the returned promise resolves.
+	 * The user must already have credentials in the authentication provider. The corresponding
+	 * {@link UserEventsClient} remains registered even if the subscription fails. Publications
+	 * may arrive before the returned promise resolves.
 	 *
 	 * @param user The user whose events are being monitored.
 	 * @param event Name of the remote event.
@@ -172,7 +173,6 @@ export class EventsClient extends EventSource<EventsClientEvents> {
 	 *
 	 * @returns The {@link ChannelSubscription} once the channel is confirmed.
 	 *
-	 * @throws {UserNotRegisteredError} If the user is not registered (the promise is rejected).
 	 * @throws {ClientDisposedError} If the client is disposed.
 	 * @throws {ConnectionError} If the connection cannot be established.
 	 * @throws {SubscriptionError} If the subscription cannot be confirmed.
@@ -182,7 +182,10 @@ export class EventsClient extends EventSource<EventsClientEvents> {
 		event: K,
 		listener: Listener<[event: UserChannelEvents[K]]>,
 	): Promise<ChannelSubscription<K>> {
-		return await this.requireUserClient(user).subscribe(event, listener)
+		const userId = extractUserId(user)
+		const client = this._userClients.get(userId) ?? this.addUser(userId)
+
+		return await client.subscribe(event, listener)
 	}
 
 	/**
